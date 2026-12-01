@@ -1,24 +1,24 @@
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Fri, 27 Nov 2026 15:37:13 +0000
+Date: Tue, 01 Dec 2026 10:57:49 +0000
 Description: Mklipper APT repository for Linux Mint and Ubuntu
 Label: Mklipper
 Origin: Mklipper
 Suite: stable
 MD5Sum:
- 9cb444932157b1747066ea04c0566b6c              203 Release
- 96e918427802c51572e62b4890ebf4be            15377 main/binary-amd64/Packages
- ddc1f6a24f0b94dfe0e1bac0557f3d56             2137 main/binary-amd64/Packages.gz
+ 66ea8aaa37d97e4f8e82bfbdee69e356              203 Release
+ 65d361972e667ddb53c82fec96661ce9            16571 main/binary-amd64/Packages
+ 883105beac9c772a37b6a7400023ac1f             2261 main/binary-amd64/Packages.gz
 SHA1:
- b5a01cade9274fc67887d54c06a37bfed20199dd              203 Release
- 2818afd4251eba6362774c6189321a445256668e            15377 main/binary-amd64/Packages
- 826b33554634734fc90df3e1907fc6ce1b671d4f             2137 main/binary-amd64/Packages.gz
+ 94e9a8d1821515ae9dc068d9b28f1a2a1699cd02              203 Release
+ 9be0ea5b17331a09586d128153d8faa7c7565493            16571 main/binary-amd64/Packages
+ ce743802cf3e6d78b5280f93f97cd4ff5457d88e             2261 main/binary-amd64/Packages.gz
 SHA256:
- 2e8928343b8e7241b307619eef9ed0c1369165b4ba7f5a01a717ce4776a31fc7              203 Release
- ca9ddd6d8e82f747fdd69ced73da3d445f90842c77d0c20e7214e7ab256f629e            15377 main/binary-amd64/Packages
- 22dec60aa0e062129ebb8a9540981492e6db5a22a87b9cfdb4a3d25edee6968d             2137 main/binary-amd64/Packages.gz
+ d0c4f9639344083d39ca80b0d4c7e52da3317588dcc207255914e9e5e0331015              203 Release
+ c8025a684ae1f8b8fbd71c4e477595e24da145df748398f284ec091c7f5adf91            16571 main/binary-amd64/Packages
+ 2c1f2f26d2b78c137f78594de46db8453d576d1ca20a4856e466b1403f8af82b             2261 main/binary-amd64/Packages.gz
 SHA512:
- a04ebc47a02c98a036600311e70ca9e8d460e8bbd3b4e43ec5b9dcfb0437655316d82472e9ad4ac67d0b7999ec7a1dc37ff7e87048b92144107f2da41f2617d0              203 Release
- 604fd3918764d6260b49dd12e619558a3fe32de8ac840afcda434c2a7d690ea90dc3af41ddfff02a18f8e0d0a657076a240ad839bbccecae8b4ee351407985e4            15377 main/binary-amd64/Packages
- 592a2676a1deb006e6015fac3e440375b3f4e0c8c37a105c6bacbefd3802ce13c22c6e99dc7a4980da165230da5828207a3c0c64cf79a88ff77c95109a14bd49             2137 main/binary-amd64/Packages.gz
+ f4015b51aeddd4e4a0fb5f8b2598816a09aee4b7d273679c8abcdf1f8488f405c3b6e2feac0917d462df76fa25d2dc58ec9d17e7647eb176d0a042fa547ccdb6              203 Release
+ dd969a6e1361494d5cbf3dc85629974be1c067134c0bc38fa01b05d542a7d1e83850cc6573f0a7014444b2941912e207e4324749fe95ab1e7f838e6ab0a87893            16571 main/binary-amd64/Packages
+ 800c71a91d6d6849af7559bc332591abe042e7dbe8261df4b1973db664a84ca304efef4bfd546cb1e0999cd29eccb587e433dae55fcfa3bbb64693d83727aeba             2261 main/binary-amd64/Packages.gz
