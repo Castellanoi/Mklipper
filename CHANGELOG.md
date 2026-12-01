@@ -1,5 +1,62 @@
 # Changelog
 
+## v1.9.0
+
+### 🇪🇸 Español
+- **Tooltips personalizables por categoría y correcciones:**
+  - La pestaña **Tooltips** de Configuración ahora permite activar o desactivar de forma independiente las **7 categorías de tooltips** de la aplicación: *Información de cada elemento*, *Botones de acción de cada elemento*, *Barra superior (búsqueda y botones)*, *Filtros de categoría*, *Interruptor «Pegar sin formato»* (incluida su insignia de estado), *Ayuda en ventanas de configuración* (Configuración y Manual de usuario) e *Icono de la bandeja del sistema*.
+  - Todos los tooltips de Configuración y del Manual de usuario pasan ahora por el controlador de retardo y categorías, reflejando los cambios en tiempo real.
+  - Corregidos los casos en que los botones perdían el tooltip tras hacer clic o al ocultarse automáticamente (`HoverMove` y estado visible), y evitado que el tooltip de información de tarjeta aparezca sobre los espacios o bordes de la barra de acciones.
+- **Menú de 3 puntos (`⋮`) más intuitivo y predecible:**
+  - Solo un menú fijado por clic a la vez: al hacer clic en `⋮` de otro elemento, el anterior se cierra suavemente y el nuevo queda fijo con un borde sutil en el color de acento para distinguirlo del despliegue temporal por hover.
+  - Si tienes un menú fijado y pasas el cursor por `⋮` de otro elemento, el menú fijado permanece abierto mientras el segundo se muestra temporalmente al hacer hover.
+  - Al cerrar u ocultar la ventana flotante, el menú fijado se restablece para empezar limpio la próxima vez que se abra.
+- **Privacidad, transparencia y control explícito del usuario:**
+  - Nuevo **diálogo de preferencias de privacidad y actualizaciones** que se muestra una sola vez (tanto en instalaciones nuevas como al actualizar desde versiones anteriores) con checkboxes independientes y explicación clara para elegir si deseas activar la búsqueda automática de actualizaciones (HTTPS en GitHub) y la instalación integrada desde la app (`pkexec`).
+  - Ambas funciones pasan a estar **desactivadas por defecto** en instalaciones limpias (cero tráfico de red en segundo plano y cero solicitudes de `pkexec` salvo elección explícita) y pueden modificarse en cualquier momento en *Configuración → General → Sistema y actualizaciones*.
+  - En el paquete `.deb`, `pkexec` pasa de dependencia obligatoria (`Depends`) a recomendación opcional (`Recommends`).
+  - Nueva **Política de privacidad y permisos del sistema** integrada en los 7 idiomas dentro de la pestaña **Privacidad** del Manual de usuario y accesible en un clic desde *Configuración → General → Privacidad y respaldo*, además de la sección correspondiente en el `README.md`.
+
+### 🇬🇧 English
+- **Categorized tooltip customization & fixes:**
+  - Settings → **Tooltips** now lets you independently toggle all **7 tooltip categories**: *Item details*, *Item action buttons*, *Top bar (search and buttons)*, *Category filters*, *"Paste without formatting" switch* (including its status badge), *Help in settings windows* (Settings & User Manual), and *System tray icon*.
+  - All Settings and User Manual tooltips now use the hover tooltip controller, obeying both the toggle and custom delay live.
+  - Fixed widgets stopping tooltip display after clicks or auto-hide (`HoverMove` and visibility state tracking), and prevented card-info tooltips from bleeding through over action bar gaps/borders.
+- **More predictable 3-dot (`⋮`) action menu UX:**
+  - Strictly one click-pinned menu at a time: clicking `⋮` on another item smoothly closes the previous one and pins the new item with a subtle accent border distinguishing pinned bars from transient hover bars.
+  - Hovering `⋮` on another item while one is pinned keeps the pinned bar open while transiently showing the hovered bar until the pointer leaves.
+  - Closing/hiding the popup resets any pinned menu so reopening always starts clean.
+- **Privacy, permissions transparency & opt-in update controls:**
+  - New one-time **Privacy & updates preferences dialog** shown on fresh installs and upgrades from earlier versions, with individual checkboxes and clear explanations for automatic HTTPS update checks on GitHub and in-app update installation (`pkexec`).
+  - Both features now default to **off** on fresh installs (zero unsolicited background network traffic and zero `pkexec` prompts unless opted in) and remain configurable anytime under *Settings → General → System & updates*.
+  - Moved `pkexec` from `Depends` to optional `Recommends` in the `.deb` package.
+  - Added an integrated **Privacy policy & system permissions** card in all 7 languages inside the **Privacy** tab of the User Manual, linked directly from *Settings → General → Privacy & backup*, plus a dedicated Privacy & Permissions section in `README.md`.
+
+### 🇧🇷 Português (Brasil)
+- **Dicas por categoria e correções:** 7 categorias independentes em *Configurações → Dicas* (incluindo busca, filtros, ajuda em Configurações/Manual e ícone da bandeja), correção de `HoverMove` após cliques e fim do vazamento da dica do cartão sobre a barra de ações.
+- **Menu `⋮` mais intuitivo:** apenas um menu fixado por clique por vez (com borda sutil na cor de destaque), hover temporário independente em outro item sem fechar o fixado e reinício automático ao fechar a janela.
+- **Privacidade, permissões e escolha explícita:** nova tela inicial única de preferências (para novas instalações e atualizações) com caixas separadas para verificação automática de atualizações e instalação integrada via `pkexec` (desativadas por padrão), `pkexec` movido para `Recommends` no `.deb` e Política de privacidade e permissões integrada no app (7 idiomas) e no `README.md`.
+
+### 🇫🇷 Français
+- **Infobulles par catégorie et correctifs :** 7 catégories indépendantes dans *Paramètres → Infobulles* (recherche, filtres, aide des fenêtres de paramètres/manuel et icône de notification), correction de `HoverMove` après clic et suppression des infobulles de carte sur la barre d'actions.
+- **Menu `⋮` plus prévisible :** un seul menu épinglé au clic à la fois (avec bordure accentuée subtile), survol temporaire indépendant sur un autre élément sans fermer l'épinglé, et réinitialisation à la fermeture de la fenêtre.
+- **Confidentialité, permissions et choix explicite :** nouvelle boîte de dialogue unique de préférences (nouvelles installations et mises à jour) avec cases séparées pour la vérification automatique des mises à jour et l'installation intégrée via `pkexec` (désactivées par défaut), `pkexec` déplacé en `Recommends` dans le `.deb` et Politique de confidentialité intégrée dans l'app (7 langues) et le `README.md`.
+
+### 🇮🇹 Italiano
+- **Tooltip per categoria e correzioni:** 7 categorie indipendenti in *Impostazioni → Tooltip* (ricerca, filtri, aiuto nelle finestre Impostazioni/Manuale e icona nell'area di notifica), correzione di `HoverMove` dopo il clic e rimozione della sovrapposizione del tooltip scheda sulla barra azioni.
+- **Menu `⋮` più prevedibile:** un solo menu fissato con clic alla volta (con bordo discreto nel colore di accento), passaggio temporaneo su un altro elemento senza chiudere quello fissato e azzeramento alla chiusura della finestra.
+- **Privacy, permessi e scelta esplicita:** nuova finestra iniziale unica di preferenze (per nuove installazioni e aggiornamenti) con caselle separate per il controllo automatico aggiornamenti e l'installazione integrata tramite `pkexec` (disattivati per impostazione predefinita), `pkexec` spostato in `Recommends` nel `.deb` e Informativa su privacy e permessi integrata nell'app (7 lingue) e nel `README.md`.
+
+### 🇩🇪 Deutsch
+- **Tooltips nach Kategorien & Korrekturen:** 7 unabhängige Kategorien unter *Einstellungen → Tooltips* (Suche, Filter, Hilfe in Einstellungs-/Handbuchfenstern und Systemleistensymbol), behobenes `HoverMove` nach Klicks und kein Durchscheinen des Karten-Tooltips über die Aktionsleiste mehr.
+- **Intuitiveres `⋮`-Menü:** nur ein per Klick angeheftetes Menü gleichzeitig (mit dezenter Akzentkontur), temporäres Hover auf einem anderen Eintrag ohne das angeheftete zu schließen, und automatisches Zurücksetzen beim Schließen des Fensters.
+- **Datenschutz, Berechtigungen & ausdrückliche Wahl:** neuer einmaliger Einstellungsdialog (für Neuinstallationen und Upgrades) mit separaten Kontrollkästchen für automatische Update-Prüfungen und integrierte `pkexec`-Installation (standardmäßig deaktiviert), `pkexec` im `.deb` nach `Recommends` verschoben sowie integrierte Datenschutz- & Berechtigungsrichtlinie in allen 7 Sprachen und im `README.md`.
+
+### 🇷🇺 Русский
+- **Подсказки по категориям и исправления:** 7 независимых категорий в *Настройки → Подсказки* (поиск, фильтры, подсказки в окнах Настроек/Руководства и значок в трее), исправление `HoverMove` после клика и устранение появления подсказки карточки поверх панели действий.
+- **Более предсказуемое меню `⋮`:** одновременно закрепляется кликом только одно меню (с тонкой акцентной рамкой), временное наведение на другой элемент не закрывает закреплённое, а при закрытии окна закрепление сбрасывается.
+- **Приватность, права и осознанный выбор:** новое одноразовое окно настроек (для новых установок и обновлений) с отдельными флажками для автопроверки обновлений и встроенной установки через `pkexec` (по умолчанию отключены), перенос `pkexec` в `Recommends` в `.deb`, а также встроенная Политика конфиденциальности и прав на 7 языках и в `README.md`.
+
 ## v1.8.5
 
 ### 🇪🇸 Español

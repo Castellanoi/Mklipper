@@ -24,6 +24,7 @@ class HelpDialog;
 class HistoryCycler;
 class HistoryModel;
 class KlipperPopup;
+class PrivacySetupDialog;
 class QAction;
 class QEvent;
 class QFileSystemWatcher;
@@ -66,6 +67,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void showKlipperManuallyInvokeActionMenu();
     Q_SCRIPTABLE void configure();
     Q_SCRIPTABLE void showManual();
+    void showPrivacyPolicy();
     Q_SCRIPTABLE void checkForUpdates();
     Q_SCRIPTABLE void reloadConfig();
     Q_SCRIPTABLE void quit();
@@ -101,6 +103,8 @@ private:
     void offerActions(const HistoryItemConstPtr &item, bool fromSelection);
     QString cycleNotificationText() const;
     UpdateDialog *ensureUpdateDialog();
+    void showPrivacySetupIfNeeded();
+    void scheduleAutoUpdateCheck();
     void setupUpgradeWatcher();
     void checkInstalledBinaryUpdated();
     void restartAfterUpdate();
@@ -114,6 +118,7 @@ private:
     std::unique_ptr<KlipperPopup> m_popup;
     QPointer<ConfigDialog> m_configDialog;
     QPointer<HelpDialog> m_helpDialog;
+    QPointer<PrivacySetupDialog> m_privacySetupDialog;
     QPointer<UpdateDialog> m_updateDialog;
 
     QSystemTrayIcon *m_trayIcon = nullptr;

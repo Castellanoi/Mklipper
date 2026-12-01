@@ -12,6 +12,7 @@
 #include <QPoint>
 #include <QPointer>
 #include <QRect>
+#include <QSet>
 #include <QString>
 #include <QTimer>
 #include <QToolTip>
@@ -25,14 +26,20 @@ enum class TooltipCategory {
     ItemInfo,
     ItemActions,
     HeaderButtons,
+    FilterChips,
     PlainTextSwitch,
+    ConfigHelp,
+    TrayIcon,
 };
 
 struct TooltipConfig {
     bool itemInfo = true;
     bool itemActions = true;
     bool headerButtons = true;
+    bool filterChips = true;
     bool plainTextSwitch = true;
+    bool configHelp = true;
+    bool trayIcon = true;
     int delayMs = 500;
     ActionBarMode actionBarMode = ActionBarMode::MenuHoverOrClick;
     bool actionBarAnimation = true;
@@ -79,6 +86,11 @@ public:
                         TooltipCategory category,
                         std::function<QString()> textProvider,
                         bool wrapLongText = false);
+
+    void attachNativeTooltips(QWidget *root,
+                              TooltipCategory category,
+                              bool wrapLongText = true,
+                              const QSet<QWidget *> &excludedSubtrees = {});
 
     void hoverTarget(const QString &key,
                      TooltipCategory category,

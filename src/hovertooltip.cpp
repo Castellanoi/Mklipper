@@ -6,11 +6,16 @@
 
 #include "settings.h"
 
+#include <QAbstractScrollArea>
+#include <QAbstractSpinBox>
+#include <QApplication>
 #include <QCoreApplication>
 #include <QCursor>
 #include <QEvent>
 #include <QFontMetrics>
 #include <QGuiApplication>
+#include <QHoverEvent>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QStringList>
 #include <QTextDocument>
@@ -27,8 +32,14 @@ bool TooltipConfig::isEnabled(TooltipCategory category) const
         return itemActions;
     case TooltipCategory::HeaderButtons:
         return headerButtons;
+    case TooltipCategory::FilterChips:
+        return filterChips;
     case TooltipCategory::PlainTextSwitch:
         return plainTextSwitch;
+    case TooltipCategory::ConfigHelp:
+        return configHelp;
+    case TooltipCategory::TrayIcon:
+        return trayIcon;
     }
     return true;
 }
@@ -40,7 +51,10 @@ TooltipConfig TooltipConfig::fromSettings()
     cfg.itemInfo = s->tooltipItemInfo();
     cfg.itemActions = s->tooltipItemActions();
     cfg.headerButtons = s->tooltipHeaderButtons();
+    cfg.filterChips = s->tooltipFilterChips();
     cfg.plainTextSwitch = s->tooltipPlainTextSwitch();
+    cfg.configHelp = s->tooltipConfigHelp();
+    cfg.trayIcon = s->tooltipTrayIcon();
     cfg.delayMs = qBound(0, s->tooltipDelayMs(), HoverTooltip::kMaxDelayMs);
     cfg.actionBarMode = s->actionBarMode();
     cfg.actionBarAnimation = s->actionBarAnimation();
@@ -248,9 +262,15 @@ void HoverTooltipController::registerWidget(QWidget *widget,
     if (!widget) {
         return;
     }
+    const bool alreadyRegistered = m_registered.contains(widget);
     widget->setToolTip(QString());
     widget->setAttribute(Qt::WA_Hover, true);
-    widget->installEventFilter(this);
+    if (!alreadyRegistered) {
+        widget->installEventFilter(this);
+        connect(widget, &QObject::destroyed, this, [this](QObject *obj) {
+            m_registered.remove(obj);
+        });
+    }
 
     RegisteredWidget entry;
     entry.category = category;
@@ -258,10 +278,47 @@ void HoverTooltipController::registerWidget(QWidget *widget,
     entry.wrapLongText = wrapLongText;
     entry.key = QStringLiteral("w:%1").arg(reinterpret_cast<quintptr>(widget), 0, 16);
     m_registered.insert(widget, std::move(entry));
+}
 
-    connect(widget, &QObject::destroyed, this, [this](QObject *obj) {
-        m_registered.remove(obj);
-    });
+void HoverTooltipController::attachNativeTooltips(QWidget *root,
+                                                  TooltipCategory category,
+                                                  bool wrapLongText,
+                                                  const QSet<QWidget *> &excludedSubtrees)
+{
+    if (!root || excludedSubtrees.contains(root)) {
+        return;
+    }
+
+    auto visit = [&](auto &self, QWidget *w) -> void {
+        if (!w || excludedSubtrees.contains(w)) {
+            return;
+        }
+        const QString tip = w->toolTip();
+        if (!tip.isEmpty() && !m_registered.contains(w)) {
+            registerWidget(w, category, [tip]() { return tip; }, wrapLongText);
+            if (auto *spin = qobject_cast<QAbstractSpinBox *>(w)) {
+                if (auto *le = spin->findChild<QLineEdit *>()) {
+                    if (le->toolTip().isEmpty() && !m_registered.contains(le)) {
+                        registerWidget(le, category, [tip]() { return tip; }, wrapLongText);
+                    }
+                }
+            } else if (auto *scroll = qobject_cast<QAbstractScrollArea *>(w)) {
+                if (QWidget *vp = scroll->viewport()) {
+                    if (vp->toolTip().isEmpty() && !m_registered.contains(vp)) {
+                        registerWidget(vp, category, [tip]() { return tip; }, wrapLongText);
+                    }
+                }
+            }
+        }
+        const QObjectList children = w->children();
+        for (QObject *child : children) {
+            if (auto *cw = qobject_cast<QWidget *>(child)) {
+                self(self, cw);
+            }
+        }
+    };
+
+    visit(visit, root);
 }
 
 void HoverTooltipController::hoverTarget(const QString &key,
@@ -274,6 +331,13 @@ void HoverTooltipController::hoverTarget(const QString &key,
     if (!widget || formattedText.isEmpty() || !m_config.isEnabled(category)) {
         cancel();
         return;
+    }
+
+    const bool offscreen = (QGuiApplication::platformName() == u"offscreen"_s);
+    if (!m_visibleKey.isEmpty() && !offscreen && !QToolTip::isVisible()) {
+        m_visibleKey.clear();
+        m_visibleText.clear();
+        m_visibleWidget.clear();
     }
 
     if (m_visibleKey == key && m_visibleText == formattedText && m_visibleWidget == widget) {
@@ -347,8 +411,13 @@ bool HoverTooltipController::eventFilter(QObject *watched, QEvent *event)
     switch (event->type()) {
     case QEvent::Enter:
     case QEvent::HoverEnter:
+    case QEvent::HoverMove:
     case QEvent::MouseMove: {
-        if (!w->isEnabled() || !w->isVisible() || !m_config.isEnabled(it->category)) {
+        if (QApplication::mouseButtons() != Qt::NoButton
+            || QApplication::activePopupWidget() != nullptr
+            || !w->isEnabled()
+            || !w->isVisible()
+            || !m_config.isEnabled(it->category)) {
             if (m_pendingWidget == w || m_visibleWidget == w) {
                 cancel();
             }
@@ -361,6 +430,8 @@ bool HoverTooltipController::eventFilter(QObject *watched, QEvent *event)
         QPoint gPos = QCursor::pos();
         if (event->type() == QEvent::MouseMove) {
             gPos = static_cast<QMouseEvent *>(event)->globalPosition().toPoint();
+        } else if (event->type() == QEvent::HoverMove) {
+            gPos = w->mapToGlobal(static_cast<QHoverEvent *>(event)->position().toPoint());
         }
         hoverTarget(it->key, it->category, text, gPos, w, w->rect());
         break;
@@ -368,6 +439,8 @@ bool HoverTooltipController::eventFilter(QObject *watched, QEvent *event)
     case QEvent::Leave:
     case QEvent::HoverLeave:
     case QEvent::MouseButtonPress:
+    case QEvent::KeyPress:
+    case QEvent::Wheel:
     case QEvent::Hide:
     case QEvent::EnabledChange:
     case QEvent::WindowDeactivate:
@@ -386,7 +459,9 @@ void HoverTooltipController::onTimeout()
 {
     QWidget *w = m_pendingWidget.data();
     if (!w || !w->isVisible() || (w->window() && !w->window()->isVisible())
-        || !m_config.isEnabled(m_pendingCategory) || m_pendingText.isEmpty()) {
+        || !m_config.isEnabled(m_pendingCategory) || m_pendingText.isEmpty()
+        || QApplication::mouseButtons() != Qt::NoButton
+        || QApplication::activePopupWidget() != nullptr) {
         cancel();
         return;
     }
@@ -399,6 +474,18 @@ void HoverTooltipController::onTimeout()
             || (m_pendingValidRect.isValid() && !m_pendingValidRect.contains(localPos))) {
             cancel();
             return;
+        }
+        if (QWidget *under = QApplication::widgetAt(cursorGlobal); under && under != w) {
+            if (!w->isAncestorOf(under)) {
+                cancel();
+                return;
+            }
+            for (QWidget *cur = under; cur && cur != w; cur = cur->parentWidget()) {
+                if (m_registered.contains(cur)) {
+                    cancel();
+                    return;
+                }
+            }
         }
         showPos = cursorGlobal;
     }

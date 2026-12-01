@@ -132,6 +132,12 @@ public:
     bool autoCheckUpdates() const { return m_autoCheckUpdates; }
     void setAutoCheckUpdates(bool v) { m_autoCheckUpdates = v; }
 
+    bool allowInAppUpdateInstall() const { return m_allowInAppUpdateInstall; }
+    void setAllowInAppUpdateInstall(bool v) { m_allowInAppUpdateInstall = v; }
+
+    bool privacyPromptCompleted() const { return m_privacyPromptCompleted; }
+    void setPrivacyPromptCompleted(bool v) { m_privacyPromptCompleted = v; }
+
     QString skippedUpdateVersion() const { return m_skippedUpdateVersion; }
     void setSkippedUpdateVersion(const QString &v) { m_skippedUpdateVersion = v; }
 
@@ -145,8 +151,17 @@ public:
     bool tooltipHeaderButtons() const { return m_tooltipHeaderButtons; }
     void setTooltipHeaderButtons(bool v) { m_tooltipHeaderButtons = v; }
 
+    bool tooltipFilterChips() const { return m_tooltipFilterChips; }
+    void setTooltipFilterChips(bool v) { m_tooltipFilterChips = v; }
+
     bool tooltipPlainTextSwitch() const { return m_tooltipPlainTextSwitch; }
     void setTooltipPlainTextSwitch(bool v) { m_tooltipPlainTextSwitch = v; }
+
+    bool tooltipConfigHelp() const { return m_tooltipConfigHelp; }
+    void setTooltipConfigHelp(bool v) { m_tooltipConfigHelp = v; }
+
+    bool tooltipTrayIcon() const { return m_tooltipTrayIcon; }
+    void setTooltipTrayIcon(bool v) { m_tooltipTrayIcon = v; }
 
     int tooltipDelayMs() const { return m_tooltipDelayMs; }
     void setTooltipDelayMs(int v) { m_tooltipDelayMs = qBound(0, v, 3000); }
@@ -208,13 +223,18 @@ private:
     QString m_shortcutCyclePrev;
     QString m_shortcutClearHistory;
 
-    bool m_autoCheckUpdates = true;
+    bool m_autoCheckUpdates = false;
+    bool m_allowInAppUpdateInstall = false;
+    bool m_privacyPromptCompleted = false;
     QString m_skippedUpdateVersion;
 
     bool m_tooltipItemInfo = true;
     bool m_tooltipItemActions = true;
     bool m_tooltipHeaderButtons = true;
+    bool m_tooltipFilterChips = true;
     bool m_tooltipPlainTextSwitch = true;
+    bool m_tooltipConfigHelp = true;
+    bool m_tooltipTrayIcon = true;
     int m_tooltipDelayMs = 500;
     ActionBarMode m_actionBarMode = ActionBarMode::MenuHoverOrClick;
     bool m_actionBarAnimation = true;

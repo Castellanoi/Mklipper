@@ -4,6 +4,8 @@
 */
 #include "helpdialog.h"
 
+#include "hovertooltip.h"
+#include "settings.h"
 #include "themestyle.h"
 #include "translations.h"
 
@@ -145,11 +147,18 @@ public:
             m_detailsContainer->setVisible(false);
             rootLayout->addWidget(m_detailsContainer);
         }
-
-        updateTooltip();
     }
 
+    bool hasDetails() const { return m_hasDetails; }
     bool isExpanded() const { return m_expanded; }
+
+    QString hoverTooltipText() const
+    {
+        if (!m_hasDetails) {
+            return {};
+        }
+        return m_expanded ? tr("Haz clic para contraer") : tr("Haz clic para ver la explicación detallada");
+    }
 
     void setExpanded(bool expanded)
     {
@@ -160,7 +169,6 @@ public:
         if (m_detailsContainer) {
             m_detailsContainer->setVisible(m_expanded);
         }
-        updateTooltip();
         applyTheme(m_lastTokens, m_lastPalette);
         updateGeometry();
     }
@@ -255,14 +263,6 @@ protected:
     }
 
 private:
-    void updateTooltip()
-    {
-        if (!m_hasDetails) {
-            return;
-        }
-        setToolTip(m_expanded ? tr("Haz clic para contraer") : tr("Haz clic para ver la explicación detallada"));
-    }
-
     FlatIcon m_icon = FlatIcon::Info;
     bool m_hasDetails = false;
     bool m_expanded = false;
@@ -341,8 +341,13 @@ HelpDialog::HelpDialog(QWidget *parent)
             m_mutedLabels.append(introLabel);
         }
 
+        const FlatIcon secIcon = iconFromName(sec.icon);
+        ExpandableManualCard *firstCardInTab = nullptr;
         for (const ManualCard &c : sec.cards) {
             auto *card = new ExpandableManualCard(c, page);
+            if (!firstCardInTab) {
+                firstCardInTab = card;
+            }
             m_cards.append(card);
             pageLayout->addWidget(card);
         }
@@ -355,7 +360,11 @@ HelpDialog::HelpDialog(QWidget *parent)
         scroll->setWidget(page);
 
         const int tabIdx = m_tabs->addTab(scroll, sec.title);
-        m_tabIcons.append({tabIdx, iconFromName(sec.icon)});
+        m_tabIcons.append({tabIdx, secIcon});
+        if (secIcon == FlatIcon::Lock && m_privacyTabIndex < 0) {
+            m_privacyTabIndex = tabIdx;
+            m_privacyPolicyCard = firstCardInTab;
+        }
     }
 
     mainLayout->addWidget(m_tabs, 1);
@@ -387,7 +396,34 @@ HelpDialog::HelpDialog(QWidget *parent)
     btnRow->addWidget(closeBtn);
     mainLayout->addLayout(btnRow);
 
+    m_tooltipController = new HoverTooltipController(this);
+    m_tooltipController->setConfig(TooltipConfig::fromSettings());
+    connect(MklipperSettings::self(), &MklipperSettings::settingsChanged, this, [this]() {
+        if (m_tooltipController) {
+            m_tooltipController->setConfig(TooltipConfig::fromSettings());
+        }
+    });
+    for (ExpandableManualCard *card : std::as_const(m_cards)) {
+        if (card && card->hasDetails()) {
+            m_tooltipController->registerWidget(
+                card,
+                TooltipCategory::ConfigHelp,
+                [card]() { return card->hoverTooltipText(); },
+                true);
+        }
+    }
+
     refreshTheme();
+}
+
+void HelpDialog::openPrivacySection()
+{
+    if (m_tabs && m_privacyTabIndex >= 0 && m_privacyTabIndex < m_tabs->count()) {
+        m_tabs->setCurrentIndex(m_privacyTabIndex);
+    }
+    if (m_privacyPolicyCard) {
+        m_privacyPolicyCard->setExpanded(true);
+    }
 }
 
 void HelpDialog::refreshTheme()

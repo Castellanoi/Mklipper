@@ -358,9 +358,12 @@ void UpdateDialog::setMode(Mode mode)
         if (m_release.assetSize > 0) {
             sub += tr(" · Descarga: %1").arg(formatSize(m_release.assetSize).toHtmlEscaped());
         }
+        const bool allowInApp = MklipperSettings::self()->allowInAppUpdateInstall();
         if (!m_release.hasDebAsset()) {
             sub += tr("<br><i>No se encontró un paquete .deb para %1 en esta versión; puedes abrir GitHub para descargarlo manualmente.</i>")
                        .arg(m_release.architecture.toHtmlEscaped());
+        } else if (!allowInApp) {
+            sub += tr("<br><i>La instalación integrada (pkexec) está desactivada en Configuración; actualiza desde el Gestor de actualizaciones de Linux Mint o abre GitHub.</i>");
         }
         m_subtitleLabel->setTextFormat(Qt::RichText);
         m_subtitleLabel->setText(sub);
@@ -376,7 +379,7 @@ void UpdateDialog::setMode(Mode mode)
         m_openGithubBtn->setVisible(m_release.htmlUrl.isValid());
         m_skipBtn->setVisible(true);
         m_updateBtn->setText(tr("Actualizar ahora"));
-        m_updateBtn->setVisible(m_release.hasDebAsset());
+        m_updateBtn->setVisible(m_release.hasDebAsset() && allowInApp);
         m_closeBtn->setText(tr("Más tarde"));
         break;
     }
@@ -413,7 +416,7 @@ void UpdateDialog::setMode(Mode mode)
 
     case Mode::InstallError:
         m_openGithubBtn->setVisible(m_release.htmlUrl.isValid());
-        m_updateBtn->setVisible(m_release.hasDebAsset());
+        m_updateBtn->setVisible(m_release.hasDebAsset() && MklipperSettings::self()->allowInAppUpdateInstall());
         m_updateBtn->setText(tr("Reintentar instalación"));
         m_closeBtn->setText(tr("Cerrar"));
         break;

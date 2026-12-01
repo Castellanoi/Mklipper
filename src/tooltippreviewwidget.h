@@ -33,6 +33,7 @@ public:
     void refreshTheme();
 
     HoverTooltipController *tooltipController() const { return m_tooltipController; }
+    int pinnedMenuIndex() const;
 
 protected:
     bool event(QEvent *ev) override;

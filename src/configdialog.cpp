@@ -368,6 +368,23 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
     backupRow->addWidget(importPinnedBtn);
     privLayout->addLayout(backupRow);
 
+    auto *policyRow = new QHBoxLayout;
+    policyRow->setSpacing(8);
+    auto *policyLabel = new QLabel(tr("Transparencia y permisos:"), privCard);
+    auto *privacyPolicyBtn = new QPushButton(
+        FlatIcons::icon(FlatIcon::Lock, t.textPrimary, t.textPrimary, t.textMuted, 14),
+        tr("Política de privacidad y permisos…"),
+        privCard);
+    privacyPolicyBtn->setIconSize(QSize(14, 14));
+    privacyPolicyBtn->setCursor(Qt::PointingHandCursor);
+    privacyPolicyBtn->setToolTip(
+        tr("Consulta qué datos guarda Mklipper en tu equipo, qué permisos del sistema utiliza y su política de cero telemetría."));
+    connect(privacyPolicyBtn, &QPushButton::clicked, this, &ConfigDialog::showPrivacyPolicyRequested);
+    policyRow->addWidget(policyLabel);
+    policyRow->addStretch();
+    policyRow->addWidget(privacyPolicyBtn);
+    privLayout->addLayout(policyRow);
+
     auto *sysCard = addSectionCard(genLayout, tr("Sistema y actualizaciones"), t, generalPage);
     auto *sysLayout = new QVBoxLayout(sysCard);
     sysLayout->setContentsMargins(14, 12, 14, 12);
@@ -384,6 +401,12 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
     m_autoCheckUpdates->setToolTip(
         tr("Comprueba si hay una versión nueva en GitHub al iniciar y te avisa con una notificación (también recibes actualizaciones desde el Gestor de actualizaciones de Mint)."));
     sysLayout->addWidget(m_autoCheckUpdates);
+
+    m_allowInAppInstall = new QCheckBox(tr("Permitir instalar actualizaciones desde la aplicación (vía pkexec)"), sysCard);
+    m_allowInAppInstall->setChecked(s->allowInAppUpdateInstall());
+    m_allowInAppInstall->setToolTip(
+        tr("Habilita el botón «Actualizar ahora» para descargar e instalar el paquete .deb verificado con SHA-256 solicitando contraseña vía pkexec. Si lo desactivas, actualiza únicamente desde el Gestor de actualizaciones de Linux Mint o GitHub."));
+    sysLayout->addWidget(m_allowInAppInstall);
 
     const QString langTip = tr("Elige el idioma de la interfaz de Mklipper o sigue automáticamente el idioma configurado en tu sistema.");
     auto *langRow = new QHBoxLayout;
@@ -657,8 +680,8 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
 
     auto *tipsVisCard = addSectionCard(tipsLeftCol, tr("Tooltips visibles"), t, tooltipsPage);
     auto *tipsVisLayout = new QVBoxLayout(tipsVisCard);
-    tipsVisLayout->setContentsMargins(14, 12, 14, 12);
-    tipsVisLayout->setSpacing(8);
+    tipsVisLayout->setContentsMargins(14, 10, 14, 10);
+    tipsVisLayout->setSpacing(6);
 
     m_tipItemInfo = new QCheckBox(tr("Información de cada elemento"), tipsVisCard);
     m_tipItemInfo->setChecked(s->tooltipItemInfo());
@@ -668,22 +691,40 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
     m_tipItemActions = new QCheckBox(tr("Botones de acción de cada elemento"), tipsVisCard);
     m_tipItemActions->setChecked(s->tooltipItemActions());
     m_tipItemActions->setToolTip(
-        tr("Muestra el nombre de cada botón flotante en las tarjetas (fijar, abrir enlace, QR, vista previa, editar, eliminar)."));
+        tr("Muestra el nombre del menú «⋮» y de cada botón flotante en las tarjetas (fijar, abrir enlace, QR, vista previa, editar, eliminar)."));
 
-    m_tipHeaderButtons = new QCheckBox(tr("Botones de la barra superior"), tipsVisCard);
+    m_tipHeaderButtons = new QCheckBox(tr("Barra superior (búsqueda y botones)"), tipsVisCard);
     m_tipHeaderButtons->setChecked(s->tooltipHeaderButtons());
     m_tipHeaderButtons->setToolTip(
-        tr("Muestra la descripción de los botones de pausar, vaciar historial, configurar y cerrar ventana."));
+        tr("Muestra la descripción del buscador y de los botones de pausar, vaciar historial, configurar y cerrar ventana."));
+
+    m_tipFilterChips = new QCheckBox(tr("Filtros de categoría"), tipsVisCard);
+    m_tipFilterChips->setChecked(s->tooltipFilterChips());
+    m_tipFilterChips->setToolTip(
+        tr("Muestra qué elementos incluye cada filtro superior (Todos, Texto, Imágenes, Enlaces y Fijados)."));
 
     m_tipPlainTextSwitch = new QCheckBox(tr("Interruptor «Pegar sin formato»"), tipsVisCard);
     m_tipPlainTextSwitch->setChecked(s->tooltipPlainTextSwitch());
     m_tipPlainTextSwitch->setToolTip(
-        tr("Muestra la ayuda emergente al pasar el cursor sobre el interruptor «Pegar sin formato»."));
+        tr("Muestra la ayuda emergente al pasar el cursor sobre el interruptor «Pegar sin formato» y su etiqueta de estado."));
+
+    m_tipConfigHelp = new QCheckBox(tr("Ayuda en ventanas de configuración"), tipsVisCard);
+    m_tipConfigHelp->setChecked(s->tooltipConfigHelp());
+    m_tipConfigHelp->setToolTip(
+        tr("Muestra las descripciones emergentes al pasar el cursor sobre las opciones de Configuración y del Manual de usuario."));
+
+    m_tipTrayIcon = new QCheckBox(tr("Icono de la bandeja del sistema"), tipsVisCard);
+    m_tipTrayIcon->setChecked(s->tooltipTrayIcon());
+    m_tipTrayIcon->setToolTip(
+        tr("Muestra la vista previa del elemento actual al pasar el cursor sobre el icono de Mklipper en la bandeja del sistema."));
 
     tipsVisLayout->addWidget(m_tipItemInfo);
     tipsVisLayout->addWidget(m_tipItemActions);
     tipsVisLayout->addWidget(m_tipHeaderButtons);
+    tipsVisLayout->addWidget(m_tipFilterChips);
     tipsVisLayout->addWidget(m_tipPlainTextSwitch);
+    tipsVisLayout->addWidget(m_tipConfigHelp);
+    tipsVisLayout->addWidget(m_tipTrayIcon);
 
     auto *tipsDelayCard = addSectionCard(tipsLeftCol, tr("Tiempo de aparición"), t, tooltipsPage);
     auto *tipsDelayLayout = new QVBoxLayout(tipsDelayCard);
@@ -780,18 +821,23 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
         if (m_actionBarAnimation) {
             m_actionBarAnimation->setEnabled(mode != ActionBarMode::AlwaysVisible);
         }
-        if (!m_tooltipPreview) {
-            return;
-        }
         TooltipConfig cfg;
         cfg.itemInfo = m_tipItemInfo->isChecked();
         cfg.itemActions = m_tipItemActions->isChecked();
         cfg.headerButtons = m_tipHeaderButtons->isChecked();
+        cfg.filterChips = m_tipFilterChips->isChecked();
         cfg.plainTextSwitch = m_tipPlainTextSwitch->isChecked();
+        cfg.configHelp = m_tipConfigHelp->isChecked();
+        cfg.trayIcon = m_tipTrayIcon->isChecked();
         cfg.delayMs = m_tipDelaySpin->value();
         cfg.actionBarMode = mode;
         cfg.actionBarAnimation = m_actionBarAnimation->isChecked();
-        m_tooltipPreview->setTooltipConfig(cfg);
+        if (m_tooltipPreview) {
+            m_tooltipPreview->setTooltipConfig(cfg);
+        }
+        if (m_dialogTooltips) {
+            m_dialogTooltips->setConfig(cfg);
+        }
     };
 
     connect(m_actionBarModeCombo, &QComboBox::currentIndexChanged, this, syncTooltipPreview);
@@ -799,7 +845,10 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
     connect(m_tipItemInfo, &QCheckBox::toggled, this, syncTooltipPreview);
     connect(m_tipItemActions, &QCheckBox::toggled, this, syncTooltipPreview);
     connect(m_tipHeaderButtons, &QCheckBox::toggled, this, syncTooltipPreview);
+    connect(m_tipFilterChips, &QCheckBox::toggled, this, syncTooltipPreview);
     connect(m_tipPlainTextSwitch, &QCheckBox::toggled, this, syncTooltipPreview);
+    connect(m_tipConfigHelp, &QCheckBox::toggled, this, syncTooltipPreview);
+    connect(m_tipTrayIcon, &QCheckBox::toggled, this, syncTooltipPreview);
     connect(m_tipDelaySlider, &QSlider::valueChanged, this, [this, syncTooltipPreview](int value) {
         if (m_tipDelaySpin->value() != value) {
             QSignalBlocker blk(m_tipDelaySpin);
@@ -814,7 +863,6 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
         }
         syncTooltipPreview();
     });
-    syncTooltipPreview();
 
     tabs->addTab(makeScrollTab(tooltipsPage, this),
                  FlatIcons::icon(FlatIcon::Tooltip, t.textSecondary, t.textPrimary, t.textMuted, 15),
@@ -858,6 +906,11 @@ ConfigDialog::ConfigDialog(URLGrabber *urlGrabber, QWidget *parent)
     btnRow->addWidget(cancelBtn);
     btnRow->addWidget(saveBtn);
     mainLayout->addLayout(btnRow);
+
+    // Route all ConfigDialog tooltips through HoverTooltipController so ConfigHelp toggle & DelayMs apply live
+    m_dialogTooltips = new HoverTooltipController(this);
+    m_dialogTooltips->attachNativeTooltips(this, TooltipCategory::ConfigHelp, true, {m_tooltipPreview});
+    syncTooltipPreview();
 
     refreshActionList();
 
@@ -1070,12 +1123,16 @@ void ConfigDialog::saveAndAccept()
     s->setTooltipItemInfo(m_tipItemInfo->isChecked());
     s->setTooltipItemActions(m_tipItemActions->isChecked());
     s->setTooltipHeaderButtons(m_tipHeaderButtons->isChecked());
+    s->setTooltipFilterChips(m_tipFilterChips->isChecked());
     s->setTooltipPlainTextSwitch(m_tipPlainTextSwitch->isChecked());
+    s->setTooltipConfigHelp(m_tipConfigHelp->isChecked());
+    s->setTooltipTrayIcon(m_tipTrayIcon->isChecked());
     s->setTooltipDelayMs(m_tipDelaySpin->value());
     s->setActionBarMode(static_cast<ActionBarMode>(m_actionBarModeCombo->currentData().toInt()));
     s->setActionBarAnimation(m_actionBarAnimation->isChecked());
 
     s->setAutoCheckUpdates(m_autoCheckUpdates->isChecked());
+    s->setAllowInAppUpdateInstall(m_allowInAppInstall->isChecked());
     if (m_languageCombo) {
         s->setLanguage(m_languageCombo->currentData().toString());
     }

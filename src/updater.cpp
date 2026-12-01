@@ -4,6 +4,8 @@
 */
 #include "updater.h"
 
+#include "settings.h"
+
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -546,6 +548,13 @@ void Updater::onCheckReplyFinished()
 void Updater::downloadAndInstall(const ReleaseInfo &release)
 {
     if (isBusy()) {
+        return;
+    }
+
+    if (!MklipperSettings::self()->allowInAppUpdateInstall()) {
+        Q_EMIT installFailed(
+            tr("La instalación integrada de actualizaciones (pkexec) está desactivada en Configuración."),
+            tr("Puedes activarla en Configuración → General o actualizar desde el Gestor de actualizaciones de Linux Mint."));
         return;
     }
 

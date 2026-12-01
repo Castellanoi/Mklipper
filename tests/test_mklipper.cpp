@@ -12,6 +12,7 @@
 #include "hovertooltip.h"
 #include "klipperpopup.h"
 #include "previewwidget.h"
+#include "privacysetupdialog.h"
 #include "qrcodewidget.h"
 #include "settings.h"
 #include "sourceinfo.h"
@@ -32,13 +33,17 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QHoverEvent>
 #include <QImage>
 #include <QImageWriter>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QListView>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPalette>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStringConverter>
 #include <QTemporaryDir>
@@ -150,7 +155,7 @@ void testTranslationsAndChangelog()
                 CHECK(!card.details.trimmed().isEmpty());
             }
         }
-        CHECK(cards == 19);
+        CHECK(cards == 20);
     }
 
     const QString multiChangelog = u"### 🇪🇸 Español\n- Cambio ES\n\n### 🇬🇧 English\n- Change EN\n\n### 🇩🇪 Deutsch\n- Änderung DE"_s;
@@ -945,16 +950,51 @@ void testUiWidgetsAndDialogsSmoke(const QString &tmpDir)
     qr.setText(QString(3000, QLatin1Char('x')));
     qr.refreshTheme();
 
-    // HelpDialog, UpdateDialog, ConfigDialog, EditActionDialog smoke construction
+    // HelpDialog, PrivacySetupDialog, UpdateDialog, ConfigDialog, EditActionDialog smoke construction
     HelpDialog helpDlg;
+    helpDlg.openPrivacySection();
     helpDlg.refreshTheme();
 
+    // PrivacySetupDialog: defaults, toggling both checkboxes, and persistence
+    auto *settings = MklipperSettings::self();
+    settings->setAutoCheckUpdates(false);
+    settings->setAllowInAppUpdateInstall(false);
+    settings->setPrivacyPromptCompleted(false);
+    settings->save();
+    settings->load();
+    CHECK(!settings->autoCheckUpdates());
+    CHECK(!settings->allowInAppUpdateInstall());
+    CHECK(!settings->privacyPromptCompleted());
+
+    PrivacySetupDialog privDlg;
+    CHECK(!privDlg.autoCheckUpdatesChecked());
+    CHECK(!privDlg.allowInAppInstallChecked());
+    privDlg.setAutoCheckUpdatesChecked(true);
+    privDlg.setAllowInAppInstallChecked(false);
+    privDlg.refreshTheme();
+    privDlg.applyAndSave();
+    settings->load();
+    CHECK(settings->autoCheckUpdates());
+    CHECK(!settings->allowInAppUpdateInstall());
+    CHECK(settings->privacyPromptCompleted());
+
     Updater updater;
-    UpdateDialog updDlg(&updater);
+    // When allowInAppUpdateInstall is false, downloadAndInstall must refuse immediately without launching pkexec
+    bool blockedBySetting = false;
+    QObject::connect(&updater, &Updater::installFailed, &updater, [&blockedBySetting](const QString &, const QString &) {
+        blockedBySetting = true;
+    });
     ReleaseInfo sampleRel;
     sampleRel.version = u"2.0.0"_s;
     sampleRel.tagName = u"v2.0.0"_s;
+    sampleRel.assetName = QStringLiteral("mklipper_2.0.0_%1.deb").arg(Updater::systemArchitecture());
+    sampleRel.assetUrl = QUrl(u"https://raw.githubusercontent.com/Castellanoi/Mklipper/main/dist/"_s + sampleRel.assetName);
+    sampleRel.expectedSha256 = QString(64, QLatin1Char('a'));
     sampleRel.releaseNotes = u"### 🇪🇸 Español\n- Prueba\n### 🇬🇧 English\n- Test"_s;
+    updater.downloadAndInstall(sampleRel);
+    CHECK(blockedBySetting);
+
+    UpdateDialog updDlg(&updater);
     updDlg.showRelease(sampleRel);
 
     URLGrabber grabber;
@@ -1021,7 +1061,13 @@ void testTooltipsFormattingControllerAndSettings()
 
     // HoverTooltipController: category enable/disable, 0ms immediate show, >0ms delay & cancel
     QWidget host;
-    host.resize(200, 100);
+    host.resize(240, 120);
+    auto *childBtn = new QPushButton(u"Botón"_s, &host);
+    childBtn->setGeometry(10, 10, 80, 30);
+    childBtn->setToolTip(u"Ayuda nativa de configuración"_s);
+    auto *excludedBtn = new QPushButton(u"Excluido"_s, &host);
+    excludedBtn->setGeometry(100, 10, 80, 30);
+    excludedBtn->setToolTip(u"No tocar"_s);
     host.show();
     HoverTooltipController ctrl(&host);
 
@@ -1029,9 +1075,37 @@ void testTooltipsFormattingControllerAndSettings()
     cfg.itemInfo = true;
     cfg.itemActions = false;
     cfg.headerButtons = true;
+    cfg.filterChips = false;
     cfg.plainTextSwitch = true;
+    cfg.configHelp = true;
+    cfg.trayIcon = false;
     cfg.delayMs = 0;
     ctrl.setConfig(cfg);
+
+    CHECK(cfg.isEnabled(TooltipCategory::ItemInfo));
+    CHECK(!cfg.isEnabled(TooltipCategory::ItemActions));
+    CHECK(cfg.isEnabled(TooltipCategory::HeaderButtons));
+    CHECK(!cfg.isEnabled(TooltipCategory::FilterChips));
+    CHECK(cfg.isEnabled(TooltipCategory::PlainTextSwitch));
+    CHECK(cfg.isEnabled(TooltipCategory::ConfigHelp));
+    CHECK(!cfg.isEnabled(TooltipCategory::TrayIcon));
+
+    // attachNativeTooltips captures native tooltips, skips excluded subtrees, and handles HoverMove
+    ctrl.attachNativeTooltips(&host, TooltipCategory::ConfigHelp, true, {excludedBtn});
+    CHECK(childBtn->toolTip().isEmpty());
+    CHECK(excludedBtn->toolTip() == u"No tocar"_s);
+
+    QHoverEvent hoverMove(QEvent::HoverMove, QPointF(15, 15), QPointF(15, 15), QPointF(10, 10));
+    QCoreApplication::sendEvent(childBtn, &hoverMove);
+    CHECK(!ctrl.visibleKey().isEmpty());
+    CHECK(ctrl.visibleText().contains(u"Ayuda nativa"_s));
+
+    // Disabling ConfigHelp immediately hides and suppresses ConfigHelp tooltips
+    cfg.configHelp = false;
+    ctrl.setConfig(cfg);
+    CHECK(ctrl.visibleKey().isEmpty());
+    QCoreApplication::sendEvent(childBtn, &hoverMove);
+    CHECK(ctrl.visibleKey().isEmpty());
 
     ctrl.hoverTarget(u"row:0:act:1"_s, TooltipCategory::ItemActions, u"Eliminar"_s, QPoint(10, 10), &host, host.rect());
     CHECK(ctrl.visibleKey().isEmpty());
@@ -1063,15 +1137,54 @@ void testTooltipsFormattingControllerAndSettings()
     ctrl.cancel();
     CHECK(ctrl.visibleKey().isEmpty());
 
-    // TooltipPreviewWidget smoke & live config propagation
+    // TooltipPreviewWidget smoke, live config propagation, single pinned 3-dot menu & reset on hide
     TooltipPreviewWidget tipPreview;
     cfg.actionBarMode = ActionBarMode::MenuClickOnly;
     cfg.actionBarAnimation = false;
     tipPreview.setTooltipConfig(cfg);
     CHECK(tipPreview.tooltipConfig().delayMs == 40);
     CHECK(!tipPreview.tooltipConfig().itemActions);
+    CHECK(!tipPreview.tooltipConfig().filterChips);
+    CHECK(!tipPreview.tooltipConfig().configHelp);
+    CHECK(!tipPreview.tooltipConfig().trayIcon);
     CHECK(tipPreview.tooltipConfig().actionBarMode == ActionBarMode::MenuClickOnly);
     CHECK(!tipPreview.tooltipConfig().actionBarAnimation);
+
+    tipPreview.show();
+    QCoreApplication::processEvents();
+    // Locate the sample list child widget inside TooltipPreviewWidget and click the 3-dot menu on row 0, then row 1, then hide
+    QWidget *sampleList = nullptr;
+    for (QWidget *cw : tipPreview.findChildren<QWidget *>()) {
+        if (cw->metaObject()->className() == QByteArray("PreviewSampleList")) {
+            sampleList = cw;
+            break;
+        }
+    }
+    CHECK(sampleList != nullptr);
+    if (sampleList) {
+        const int menuX = sampleList->width() - 21;
+        const int row0Y = 34;
+        const int row1Y = 104;
+        auto clickAt = [sampleList](int x, int y) {
+            const QPointF pt(x, y);
+            const QPointF gpt = sampleList->mapToGlobal(QPoint(x, y));
+            QMouseEvent press(QEvent::MouseButtonPress, pt, gpt, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QMouseEvent release(QEvent::MouseButtonRelease, pt, gpt, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(sampleList, &press);
+            QCoreApplication::sendEvent(sampleList, &release);
+        };
+        CHECK(tipPreview.pinnedMenuIndex() == -1);
+        clickAt(menuX, row0Y);
+        CHECK(tipPreview.pinnedMenuIndex() == 0);
+        // Clicking row 1 closes row 0 so only 1 menu stays open
+        clickAt(menuX, row1Y);
+        CHECK(tipPreview.pinnedMenuIndex() == 1);
+        // Hiding resets pinned menu so reopening starts clean
+        tipPreview.hide();
+        QCoreApplication::processEvents();
+        CHECK(tipPreview.pinnedMenuIndex() == -1);
+    }
+
     cfg.actionBarMode = ActionBarMode::AlwaysVisible;
     tipPreview.setTooltipConfig(cfg);
     CHECK(tipPreview.tooltipConfig().actionBarMode == ActionBarMode::AlwaysVisible);
@@ -1080,12 +1193,100 @@ void testTooltipsFormattingControllerAndSettings()
     tipPreview.setTooltipConfig(cfg);
     tipPreview.refreshTheme();
 
-    // Settings persistence & delay clamping
+    // KlipperPopup: single pinned 3-dot menu & reset on hide
     auto *s = MklipperSettings::self();
+    s->setActionBarMode(ActionBarMode::MenuClickOnly);
+    s->setActionBarAnimation(false);
+    s->save();
+    auto model = HistoryModel::self();
+    model->clear();
+    CHECK(model->insert(u"Elemento primero"_s));
+    CHECK(model->insert(u"Elemento segundo"_s));
+    const QString uuid0 = model->index(0).data(HistoryModel::UuidRole).toString();
+    const QString uuid1 = model->index(1).data(HistoryModel::UuidRole).toString();
+    KlipperPopup popup;
+    popup.show();
+    QCoreApplication::processEvents();
+    auto *lv = popup.findChild<QListView *>();
+    CHECK(lv != nullptr);
+    if (lv && lv->model() && lv->model()->rowCount() >= 2) {
+        const QRect r0 = lv->visualRect(lv->model()->index(0, 0)).adjusted(4, 2, -4, -3);
+        const QRect r1 = lv->visualRect(lv->model()->index(1, 0)).adjusted(4, 2, -4, -3);
+        auto clickMenuOn = [lv](const QRect &card) {
+            const QPoint pt(card.right() - 20, card.center().y());
+            const QPoint gpt = lv->viewport()->mapToGlobal(pt);
+            QMouseEvent press(QEvent::MouseButtonPress, QPointF(pt), QPointF(gpt), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(pt), QPointF(gpt), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(lv->viewport(), &press);
+            QCoreApplication::sendEvent(lv->viewport(), &release);
+        };
+        CHECK(popup.pinnedMenuUuid().isEmpty());
+        clickMenuOn(r0);
+        CHECK(popup.pinnedMenuUuid() == uuid0);
+        // Clicking second item replaces first pinned menu
+        clickMenuOn(r1);
+        CHECK(popup.pinnedMenuUuid() == uuid1);
+        // Clicking same item again toggles it closed
+        clickMenuOn(r1);
+        CHECK(popup.pinnedMenuUuid().isEmpty());
+        // Pin again, then close popup -> must NOT persist across reopen
+        clickMenuOn(r0);
+        CHECK(popup.pinnedMenuUuid() == uuid0);
+        popup.hide();
+        QCoreApplication::processEvents();
+        CHECK(popup.pinnedMenuUuid().isEmpty());
+
+        // MenuHoverOrClick: hovering item 1 while item 0 is pinned keeps BOTH open (pinned + transient hover),
+        // leaving item 1 closes only item 1, and clicking item 1 closes item 0 and pins item 1
+        s->setActionBarMode(ActionBarMode::MenuHoverOrClick);
+        s->setActionBarAnimation(false);
+        s->save();
+        popup.show();
+        QCoreApplication::processEvents();
+        const QRect hr0 = lv->visualRect(lv->model()->index(0, 0)).adjusted(4, 2, -4, -3);
+        const QRect hr1 = lv->visualRect(lv->model()->index(1, 0)).adjusted(4, 2, -4, -3);
+        auto moveTo = [lv](const QPoint &pt) {
+            const QPoint gpt = lv->viewport()->mapToGlobal(pt);
+            QMouseEvent mv(QEvent::MouseMove, QPointF(pt), QPointF(gpt), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(lv->viewport(), &mv);
+        };
+        clickMenuOn(hr0);
+        CHECK(popup.pinnedMenuUuid() == uuid0);
+        CHECK(popup.actionBarOpenProgress(uuid0) > 0.99);
+        CHECK(popup.actionBarOpenProgress(uuid1) < 0.01);
+
+        // Hover over row 1's 3-dot button -> row 0 stays open (pinned) AND row 1 opens (hover)
+        moveTo(QPoint(hr1.right() - 20, hr1.center().y()));
+        CHECK(popup.pinnedMenuUuid() == uuid0);
+        CHECK(popup.actionBarOpenProgress(uuid0) > 0.99);
+        CHECK(popup.actionBarOpenProgress(uuid1) > 0.99);
+
+        // Move away from row 1's menu -> row 1 closes, row 0 remains open & pinned
+        moveTo(QPoint(hr1.left() + 20, hr1.center().y()));
+        CHECK(popup.pinnedMenuUuid() == uuid0);
+        CHECK(popup.actionBarOpenProgress(uuid0) > 0.99);
+        CHECK(popup.actionBarOpenProgress(uuid1) < 0.01);
+
+        // Click row 1's 3-dot button -> row 0 closes, row 1 becomes the single pinned menu
+        clickMenuOn(hr1);
+        CHECK(popup.pinnedMenuUuid() == uuid1);
+        CHECK(popup.actionBarOpenProgress(uuid0) < 0.01);
+        CHECK(popup.actionBarOpenProgress(uuid1) > 0.99);
+
+        popup.hide();
+        QCoreApplication::processEvents();
+        CHECK(popup.pinnedMenuUuid().isEmpty());
+        CHECK(popup.actionBarOpenProgress(uuid1) < 0.01);
+    }
+
+    // Settings persistence & delay clamping
     s->setTooltipItemInfo(false);
     s->setTooltipItemActions(true);
     s->setTooltipHeaderButtons(false);
+    s->setTooltipFilterChips(false);
     s->setTooltipPlainTextSwitch(false);
+    s->setTooltipConfigHelp(false);
+    s->setTooltipTrayIcon(false);
     s->setActionBarAnimation(false);
     s->setTooltipDelayMs(99999);
     CHECK(s->tooltipDelayMs() == 3000);
@@ -1104,14 +1305,20 @@ void testTooltipsFormattingControllerAndSettings()
     CHECK(!s->tooltipItemInfo());
     CHECK(s->tooltipItemActions());
     CHECK(!s->tooltipHeaderButtons());
+    CHECK(!s->tooltipFilterChips());
     CHECK(!s->tooltipPlainTextSwitch());
+    CHECK(!s->tooltipConfigHelp());
+    CHECK(!s->tooltipTrayIcon());
     CHECK(!s->actionBarAnimation());
     CHECK(s->tooltipDelayMs() == 650);
     // Restore defaults
     s->setTooltipItemInfo(true);
     s->setTooltipItemActions(true);
     s->setTooltipHeaderButtons(true);
+    s->setTooltipFilterChips(true);
     s->setTooltipPlainTextSwitch(true);
+    s->setTooltipConfigHelp(true);
+    s->setTooltipTrayIcon(true);
     s->setTooltipDelayMs(500);
     s->setActionBarMode(ActionBarMode::MenuHoverOrClick);
     s->setActionBarAnimation(true);

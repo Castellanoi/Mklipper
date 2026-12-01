@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
-  <img src="https://img.shields.io/badge/Version-1.8.5-blue.svg" alt="Version: 1.8.5" />
+  <img src="https://img.shields.io/badge/Version-1.9.0-blue.svg" alt="Version: 1.9.0" />
   <img src="https://img.shields.io/badge/Qt-6.4%2B-41cd52.svg" alt="Qt 6.4+" />
   <img src="https://img.shields.io/badge/Languages-7-orange.svg" alt="Languages: 7" />
   <img src="https://img.shields.io/badge/Tested%20on-Linux%20Mint%20Cinnamon%20(X11)-87cf3e.svg" alt="Tested on Linux Mint Cinnamon (X11)" />
@@ -59,11 +59,11 @@ Está diseñado para integrarse de forma limpia y liviana en **Cinnamon (X11)**:
 
 #### Opción 1: Instalar el paquete `.deb` (recomendado para Linux Mint 22.x / Ubuntu 24.04)
 
-1. Descarga el último paquete `.deb` desde [GitHub Releases](https://github.com/Castellanoi/Mklipper/releases/latest) o directamente [`dist/mklipper_1.8.5_amd64.deb`](dist/mklipper_1.8.5_amd64.deb).
+1. Descarga el último paquete `.deb` desde [GitHub Releases](https://github.com/Castellanoi/Mklipper/releases/latest) o directamente [`dist/mklipper_1.9.0_amd64.deb`](dist/mklipper_1.9.0_amd64.deb).
 2. Instálalo con `apt` (o doble clic en Linux Mint) para resolver automáticamente las dependencias de Qt 6:
 
 ```bash
-sudo apt install ./mklipper_1.8.5_amd64.deb
+sudo apt install ./mklipper_1.9.0_amd64.deb
 ```
 
 3. Inicia **Mklipper** desde el menú de aplicaciones o ejecutando `mklipper`. Arrancará automáticamente en los próximos inicios de sesión (`/etc/xdg/autostart/mklipper.desktop`) y **recibirás las futuras actualizaciones directamente en el Gestor de actualizaciones de Linux Mint**.
@@ -90,8 +90,19 @@ git clone https://github.com/Castellanoi/Mklipper.git
 cd Mklipper
 chmod +x packaging/build-deb.sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/mklipper_1.8.5_amd64.deb
+sudo apt install ./dist/mklipper_1.9.0_amd64.deb
 ```
+
+### Privacidad y permisos
+
+Mklipper sigue la filosofía tradicional de privacidad de Linux: **100 % local, sin telemetría y siempre ejecutándose con los permisos de tu usuario normal** (nunca como `root`).
+
+- **Sin telemetría ni rastreo:** jamás envía el contenido del portapapeles, estadísticas ni diagnósticos a ningún servidor.
+- **Archivos locales privados (`0700`/`0600`):** solo guarda sus datos en `~/.local/share/mklipper/` (historial SQLite con `secure_delete = ON` y `auto_vacuum = FULL`), `~/.config/mklipper/mklipper.ini` y, si activas el inicio automático, `~/.config/autostart/mklipper.desktop`.
+- **Accesos del escritorio (X11):** usa X11 únicamente para supervisar el portapapeles, leer el nombre del proceso de la ventana activa (`/proc/<pid>/comm`) para mostrar el origen y filtrar gestores de contraseñas o bloqueos de pantalla, registrar atajos globales y simular el pegado (`XTest`).
+- **Red y privilegios opcionales:** tanto la búsqueda automática de actualizaciones por HTTPS de solo lectura en GitHub (verificación obligatoria **SHA-256**) como la instalación integrada vía `pkexec` vienen **desactivadas por defecto** y se eligen explícitamente en el cartel inicial de preferencias o en *Configuración → General → Sistema y actualizaciones*. El paquete `.deb` declara `pkexec` únicamente como recomendación opcional (`Recommends`), nunca se ejecuta como `root` y puedes actualizar exclusivamente desde el Gestor de actualizaciones de Linux Mint (`mintupdate` / APT).
+- **Política integrada en la app:** accesible en cualquier momento desde *Configuración → General → Privacidad y respaldo → Política de privacidad y permisos…* y en la pestaña **Privacidad** del Manual de usuario (en los 7 idiomas).
+- **Archivos instalados por el `.deb`:** instala el binario en `/usr/bin/mklipper`, el autostart en `/etc/xdg/autostart/mklipper.desktop` y el repositorio APT firmado en `/etc/apt/sources.list.d/mklipper.sources` junto con su llave GPG en `/usr/share/keyrings/mklipper-archive-keyring.gpg`. Al ser un paquete `.deb` tradicional sin sandbox (igual que cualquier programa nativo de Linux Mint), no solicita permisos adicionales más allá de tu sesión de usuario.
 
 ### Desinstalación
 
@@ -136,11 +147,11 @@ It blends naturally into **Cinnamon (X11)**: it syncs live with your active GTK3
 
 #### Option 1: Install the `.deb` package (recommended for Linux Mint 22.x / Ubuntu 24.04)
 
-1. Download the latest `.deb` from [GitHub Releases](https://github.com/Castellanoi/Mklipper/releases/latest) or directly [`dist/mklipper_1.8.5_amd64.deb`](dist/mklipper_1.8.5_amd64.deb).
+1. Download the latest `.deb` from [GitHub Releases](https://github.com/Castellanoi/Mklipper/releases/latest) or directly [`dist/mklipper_1.9.0_amd64.deb`](dist/mklipper_1.9.0_amd64.deb).
 2. Install via `apt` (or double-click in Linux Mint):
 
 ```bash
-sudo apt install ./mklipper_1.8.5_amd64.deb
+sudo apt install ./mklipper_1.9.0_amd64.deb
 ```
 
 3. Launch **Mklipper** from the application menu or by running `mklipper`. It starts automatically on login (`/etc/xdg/autostart/mklipper.desktop`) and **future updates appear directly in Linux Mint's Update Manager**.
@@ -167,8 +178,19 @@ git clone https://github.com/Castellanoi/Mklipper.git
 cd Mklipper
 chmod +x packaging/build-deb.sh
 ./packaging/build-deb.sh
-sudo apt install ./dist/mklipper_1.8.5_amd64.deb
+sudo apt install ./dist/mklipper_1.9.0_amd64.deb
 ```
+
+### Privacy & Permissions
+
+Mklipper follows the traditional Linux privacy philosophy: **100% local, zero telemetry, and always running as your normal user** (never as `root`).
+
+- **Zero telemetry or tracking:** clipboard contents, usage stats, and diagnostics are never sent anywhere.
+- **Private local files (`0700`/`0600`):** stores data strictly in `~/.local/share/mklipper/` (SQLite history with `secure_delete = ON` and `auto_vacuum = FULL`), `~/.config/mklipper/mklipper.ini`, and optionally `~/.config/autostart/mklipper.desktop`.
+- **Desktop access (X11):** accesses X11 solely to monitor the clipboard, inspect the active window's process name (`/proc/<pid>/comm`) to display the source app and filter password managers/lockscreens, register global shortcuts, and simulate paste (`XTest`).
+- **Optional network & privileges:** both automatic read-only HTTPS update checks on GitHub (mandatory **SHA-256** verification) and in-app installation via `pkexec` are **off by default** and explicitly opt-in via the initial preferences prompt or *Settings → General → System & updates*. The `.deb` lists `pkexec` strictly as an optional `Recommends` dependency, never runs as `root`, and lets you update exclusively through Linux Mint Update Manager (`mintupdate` / APT).
+- **Built-in privacy policy:** viewable anytime under *Settings → General → Privacy & backup → Privacy policy & permissions…* and in the **Privacy** tab of the User Manual (in all 7 languages).
+- **Files installed by the `.deb`:** installs `/usr/bin/mklipper`, `/etc/xdg/autostart/mklipper.desktop`, and the GPG-signed APT repository (`/etc/apt/sources.list.d/mklipper.sources` and `/usr/share/keyrings/mklipper-archive-keyring.gpg`). As a standard unsandboxed `.deb` package (like any native Linux Mint application), it runs strictly with your normal user permissions.
 
 ### Uninstall
 
@@ -204,14 +226,14 @@ Ele se integra de forma natural ao **Cinnamon (X11)**: sincroniza ao vivo com o 
 - **Colagem rápida (`1`–`0` opcional) e «Colar sem formatação»:** cole com um toque usando `1`–`0` (ou desative em *Configurações → Atalhos* para digitar números direto na busca). Cola automaticamente (`Ctrl+V` em apps comuns e `Ctrl+Shift+V` em terminais) e permite remover estilos HTML com um clique.
 - **Compatibilidade universal com teclados comuns e gamer:** descoberta dinâmica de modificadores no X11, suporte a teclas **F1–F35** (incluindo macros **F13–F24**) e seletor manual de atalhos.
 - **Atualizações nativas pelo Gerenciador de Atualizações do Linux Mint (`mintupdate` / APT) com reinício automático:** instala o repositório APT assinado com GPG e reinicia o Mklipper automaticamente ao atualizar o pacote, preservando o histórico. Também traz atualizador interno com verificação **SHA-256** e notas de versão no seu idioma.
-- **Privacidade e histórico persistente sem resíduos:** banco SQLite privado (`0700`/`0600`) com `auto_vacuum = FULL` e `secure_delete = ON`, itens fixados (`★`), proteção automática de senhas (KeePassXC, Bitwarden, 1Password) e filtro contra capturas vazias ou de bloqueio de tela (`cinnamon-screensaver`, etc.).
+- **Privacidade, permissões e zero telemetria:** 100% local, roda sempre como usuário comum (nunca como `root`), armazena dados apenas em `~/.local/share/mklipper/` e `~/.config/mklipper/` (`0700`/`0600`) com `auto_vacuum = FULL` e `secure_delete = ON`, filtra gerenciadores de senhas e bloqueios de tela, e só usa rede (HTTPS somente leitura no GitHub) para verificar atualizações (opcional) e `pkexec` apenas quando você escolhe instalar uma atualização pelo app.
 - **Ações personalizadas por regex, dicas em todas as opções e Manual do usuário em 5 abas** + **7 idiomas** (Español, English, Português (Brasil), Français, Italiano, Deutsch e Русский).
 
 ### Instalação rápida
 
 ```bash
-# Opção 1: Pacote .deb (baixe dist/mklipper_1.8.5_amd64.deb ou em GitHub Releases)
-sudo apt install ./mklipper_1.8.5_amd64.deb
+# Opção 1: Pacote .deb (baixe dist/mklipper_1.9.0_amd64.deb ou em GitHub Releases)
+sudo apt install ./mklipper_1.9.0_amd64.deb
 
 # Opção 2: Diretamente pelo repositório APT assinado
 curl -fsSL https://raw.githubusercontent.com/Castellanoi/Mklipper/apt-repo/mklipper-archive-keyring.gpg \
@@ -245,14 +267,14 @@ Il s'intègre naturellement à **Cinnamon (X11)** : synchronisation en direct av
 - **Collage rapide (`1`–`0` désactivable) et « Coller sans mise en forme » :** collez instantanément avec `1`–`0` (ou désactivez l'option dans *Paramètres → Raccourcis* pour taper des chiffres directement dans la recherche). Collage automatique intelligent (`Ctrl+V` / `Ctrl+Maj+V` dans les terminaux) et interrupteur de texte brut.
 - **Compatibilité universelle claviers standard et gaming :** détection dynamique X11 des modificateurs, prise en charge **F1–F35** (touches macro **F13–F24** incluses) et sélecteur manuel de raccourcis.
 - **Mises à jour natives via le Gestionnaire de mises à jour de Linux Mint (`mintupdate` / APT) avec redémarrage automatique :** dépôt APT signé GPG configuré automatiquement et redémarrage propre après mise à jour. Inclut aussi un outil interne vérifié par **SHA-256** avec notes de version dans votre langue.
-- **Confidentialité et historique SQLite sans résidus :** stockage privé (`0700`/`0600`) avec `auto_vacuum = FULL` et `secure_delete = ON`, éléments épinglés (`★`), filtrage des gestionnaires de mots de passe (KeePassXC, Bitwarden, 1Password), et filtrage des écrans de verrouillage (`cinnamon-screensaver`, etc.) et entrées vides.
+- **Confidentialité, permissions et zéro télémétrie :** 100 % local, exécuté uniquement avec votre utilisateur (jamais en `root`), données stockées exclusivement dans `~/.local/share/mklipper/` et `~/.config/mklipper/` (`0700`/`0600`) avec `auto_vacuum = FULL` et `secure_delete = ON`, filtrage des gestionnaires de mots de passe et écrans de verrouillage, réseau limité aux vérifications HTTPS en lecture seule sur GitHub (désactivables) et `pkexec` uniquement lors d'une mise à jour manuelle depuis l'app.
 - **Actions par expressions régulières, infobulles détaillées et Manuel d'utilisation en 5 onglets** + **7 langues** (Español, English, Português (Brasil), Français, Italiano, Deutsch, Русский).
 
 ### Installation rapide
 
 ```bash
-# Option 1 : Paquet .deb (téléchargez dist/mklipper_1.8.5_amd64.deb ou via GitHub Releases)
-sudo apt install ./mklipper_1.8.5_amd64.deb
+# Option 1 : Paquet .deb (téléchargez dist/mklipper_1.9.0_amd64.deb ou via GitHub Releases)
+sudo apt install ./mklipper_1.9.0_amd64.deb
 
 # Option 2 : Depuis le dépôt APT signé
 curl -fsSL https://raw.githubusercontent.com/Castellanoi/Mklipper/apt-repo/mklipper-archive-keyring.gpg \
@@ -286,14 +308,14 @@ Si integra perfettamente in **Cinnamon (X11)**: si adatta dal vivo al tema GTK3,
 - **Incollaggio rapido (`1`–`0` disattivabile) e «Incolla senza formattazione»:** incolla con un tasto (`1`–`0`) oppure disattivalo in *Impostazioni → Scorciatoie* per digitare numeri direttamente nella ricerca. Incollaggio automatico intelligente (`Ctrl+V` / `Ctrl+Maiusc+V` nei terminali) e interruttore per testo semplice.
 - **Compatibilità universale con tastiere standard e gaming:** rilevamento dinamico X11 dei modificatori, supporto completo **F1–F35** (inclusi tasti macro **F13–F24**) e selettore manuale delle scorciatoie.
 - **Aggiornamenti nativi dal Gestore aggiornamenti di Linux Mint (`mintupdate` / APT) con riavvio automatico:** configura automaticamente il repository APT firmato GPG e riavvia Mklipper in modo pulito dopo ogni aggiornamento. Include anche un aggiornamento integrato verificato con **SHA-256** e note di rilascio nella tua lingua.
-- **Privacy e cronologia SQLite senza residui:** archivio privato (`0700`/`0600`) con `auto_vacuum = FULL` e `secure_delete = ON`, elementi fissati (`★`), filtro automatico per gestori di password (KeePassXC, Bitwarden, 1Password), schermate di blocco (`cinnamon-screensaver`, ecc.) ed elementi vuoti.
+- **Privacy, permessi e zero telemetria:** 100% locale, gira sempre come utente normale (mai come `root`), salva dati solo in `~/.local/share/mklipper/` e `~/.config/mklipper/` (`0700`/`0600`) con `auto_vacuum = FULL` e `secure_delete = ON`, filtra gestori di password e blocchi schermo, e usa la rete solo per controlli HTTPS in sola lettura su GitHub (disattivabili) e `pkexec` solo su richiesta esplicita per installare un aggiornamento.
 - **Azioni personalizzate con regex, suggerimenti in tutte le opzioni e Manuale utente in 5 schede** + **7 lingue** (Español, English, Português (Brasil), Français, Italiano, Deutsch, Русский).
 
 ### Installazione rapida
 
 ```bash
-# Opzione 1: Pacchetto .deb (scarica dist/mklipper_1.8.5_amd64.deb o da GitHub Releases)
-sudo apt install ./mklipper_1.8.5_amd64.deb
+# Opzione 1: Pacchetto .deb (scarica dist/mklipper_1.9.0_amd64.deb o da GitHub Releases)
+sudo apt install ./mklipper_1.9.0_amd64.deb
 
 # Opzione 2: Direttamente dal repository APT firmato
 curl -fsSL https://raw.githubusercontent.com/Castellanoi/Mklipper/apt-repo/mklipper-archive-keyring.gpg \
@@ -327,14 +349,14 @@ Es fügt sich nahtlos in **Cinnamon (X11)** ein: synchronisiert sich live mit GT
 - **Schnelleinfügen (`1`–`0` umschaltbar) & „Ohne Formatierung einfügen“:** Einträge per `1`–`0` sofort einfügen – oder unter *Einstellungen → Tastenkürzel* deaktivieren, um Ziffern direkt im Suchfeld zu tippen. Intelligentes automatisches Einfügen (`Strg+V` / `Strg+Umschalt+V` in Terminals) und Klartext-Schalter.
 - **Universelle Tastatur- & Gaming-Kompatibilität:** dynamische X11-Modifikator-Erkennung, volle Unterstützung für **F1–F35** (inkl. **F13–F24**-Makrotasten) und manuelle Tastenauswahl.
 - **Native Updates über die Linux-Mint-Aktualisierungsverwaltung (`mintupdate` / APT) mit automatischem Neustart:** richtet das GPG-signierte APT-Repository automatisch ein und startet Mklipper nach Paket-Updates sauber neu. Inkl. internem Updater mit **SHA-256**-Prüfung und Versionshinweisen in deiner Sprache.
-- **Datenschutz & rückstandsfreier SQLite-Verlauf:** geschützter Speicher (`0700`/`0600`) mit `auto_vacuum = FULL` und `secure_delete = ON`, angeheftete Einträge (`★`), Passwortmanager-Schutz (KeePassXC, Bitwarden, 1Password) sowie automatischer Filter gegen Bildschirmsperren (`cinnamon-screensaver` usw.) und leere Einträge.
+- **Datenschutz, Berechtigungen & Null-Telemetrie:** 100 % lokal, läuft stets als normaler Benutzer (niemals als `root`), speichert nur in `~/.local/share/mklipper/` und `~/.config/mklipper/` (`0700`/`0600`) mit `auto_vacuum = FULL` und `secure_delete = ON`, filtert Passwortmanager und Bildschirmsperren, nutzt Netzwerk nur für optionale schreibgeschützte HTTPS-Update-Prüfungen auf GitHub und `pkexec` nur beim ausdrücklichen Installieren eines Updates aus der App.
 - **Regex-Aktionen, Tooltips für alle Optionen & Benutzerhandbuch in 5 Tabs** + **7 Sprachen** (Español, English, Português (Brasil), Français, Italiano, Deutsch, Русский).
 
 ### Schnellinstallation
 
 ```bash
-# Option 1: .deb-Paket (dist/mklipper_1.8.5_amd64.deb oder über GitHub Releases laden)
-sudo apt install ./mklipper_1.8.5_amd64.deb
+# Option 1: .deb-Paket (dist/mklipper_1.9.0_amd64.deb oder über GitHub Releases laden)
+sudo apt install ./mklipper_1.9.0_amd64.deb
 
 # Option 2: Direkt über das signierte APT-Repository
 curl -fsSL https://raw.githubusercontent.com/Castellanoi/Mklipper/apt-repo/mklipper-archive-keyring.gpg \
@@ -368,14 +390,14 @@ Lizenz: **GNU GPL v3** ([LICENSE](LICENSE)).
 - **Быстрая вставка (`1`–`0` отключаема) и «Вставлять без форматирования»:** вставка в одно нажатие клавишами `1`–`0` (или отключите её в *Настройки → Клавиши*, чтобы вводить цифры сразу в поиск). Умная автовставка (`Ctrl+V` / `Ctrl+Shift+V` в терминалах) и переключатель обычного текста.
 - **Универсальная поддержка обычных и игровых клавиатур:** динамическое определение модификаторов X11, полная поддержка клавиш **F1–F35** (включая макроклавиши **F13–F24**) и ручной выбор комбинаций.
 - **Нативные обновления через Менеджер обновлений Linux Mint (`mintupdate` / APT) с автоперезапуском:** автоматически подключает подписанный GPG APT-репозиторий и чисто перезапускает Mklipper после обновления пакета. Также встроен собственный установщик обновлений с проверкой **SHA-256** и списком изменений на вашем языке.
-- **Приватность и история SQLite без следов:** защищённое хранилище (`0700`/`0600`) с `auto_vacuum = FULL` и `secure_delete = ON`, закреплённые записи (`★`), защита паролей (KeePassXC, Bitwarden, 1Password), а также фильтрация экранов блокировки (`cinnamon-screensaver` и др.) и пустых записей.
+- **Приватность, права и ноль телеметрии:** 100 % локально, всегда работает от имени обычного пользователя (никогда от `root`), хранит данные только в `~/.local/share/mklipper/` и `~/.config/mklipper/` (`0700`/`0600`) с `auto_vacuum = FULL` и `secure_delete = ON`, фильтрует менеджеры паролей и экраны блокировки, использует сеть только для опциональных HTTPS-проверок обновлений на GitHub в режиме чтения, а `pkexec` — только при ручной установке обновления из приложения.
 - **Действия по регулярным выражениям, подсказки ко всем параметрам и Руководство пользователя в 5 вкладках** + **7 языков** (Español, English, Português (Brasil), Français, Italiano, Deutsch, Русский).
 
 ### Быстрая установка
 
 ```bash
-# Вариант 1: Пакет .deb (скачайте dist/mklipper_1.8.5_amd64.deb или из GitHub Releases)
-sudo apt install ./mklipper_1.8.5_amd64.deb
+# Вариант 1: Пакет .deb (скачайте dist/mklipper_1.9.0_amd64.deb или из GitHub Releases)
+sudo apt install ./mklipper_1.9.0_amd64.deb
 
 # Вариант 2: Напрямую из подписанного APT-репозитория
 curl -fsSL https://raw.githubusercontent.com/Castellanoi/Mklipper/apt-repo/mklipper-archive-keyring.gpg \

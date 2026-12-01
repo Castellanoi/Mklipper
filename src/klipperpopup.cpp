@@ -289,14 +289,14 @@ public:
         m_actionBarProgress = progress;
     }
 
-    void setPinnedMenuUuids(const QSet<QString> &pinned)
+    void setPinnedMenuUuid(const QString &uuid)
     {
-        m_pinnedMenuUuids = pinned;
+        m_pinnedMenuUuid = uuid;
     }
 
     bool isMenuPinned(const QString &uuid) const
     {
-        return !uuid.isEmpty() && m_pinnedMenuUuids.contains(uuid);
+        return !uuid.isEmpty() && m_pinnedMenuUuid == uuid;
     }
 
     qreal openProgressFor(const QString &uuid) const
@@ -719,7 +719,12 @@ public:
             QPainterPath pillPath;
             pillPath.addRoundedRect(QRectF(animPillRect).adjusted(0.5, 0.5, -0.5, -0.5), 8.0, 8.0);
             painter->fillPath(pillPath, pillBg);
-            painter->strokePath(pillPath, QPen(t.borderSubtle, 1.0));
+            QColor pillBorder = t.borderSubtle;
+            if (hasMenu && isMenuPinned(itemUuid)) {
+                pillBorder = t.accent;
+                pillBorder.setAlpha(t.isDark ? 105 : 85);
+            }
+            painter->strokePath(pillPath, QPen(pillBorder, 1.0));
 
             // Clip action buttons inside the opening tray (to the left of the 3-dot trigger) and sweep them leftward
             const int clipRight = hasMenu ? menuRect.left() : (animPillRect.right() + 1);
@@ -823,7 +828,7 @@ private:
     QHash<QString, qreal> m_highlightIntensities;
     ActionBarMode m_actionBarMode = ActionBarMode::MenuHoverOrClick;
     QHash<QString, qreal> m_actionBarProgress;
-    QSet<QString> m_pinnedMenuUuids;
+    QString m_pinnedMenuUuid;
     mutable QCache<QString, QPixmap> m_thumbCache;
 };
 
@@ -1300,6 +1305,11 @@ KlipperPopup::KlipperPopup(QWidget *parent)
 
     m_tooltipController = new HoverTooltipController(this);
     m_tooltipController->registerWidget(
+        m_searchEdit,
+        TooltipCategory::HeaderButtons,
+        []() { return tr("Busca por texto, aplicación de origen o enlace (sin distinguir acentos)"); },
+        true);
+    m_tooltipController->registerWidget(
         m_pauseBtn,
         TooltipCategory::HeaderButtons,
         [this]() {
@@ -1320,11 +1330,42 @@ KlipperPopup::KlipperPopup(QWidget *parent)
         TooltipCategory::HeaderButtons,
         []() { return tr("Cerrar ventana"); });
     m_tooltipController->registerWidget(
+        m_filterAllBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra todos los elementos del historial (Tab para cambiar filtro)"); },
+        true);
+    m_tooltipController->registerWidget(
+        m_filterTextBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo fragmentos de texto y enlaces"); },
+        true);
+    m_tooltipController->registerWidget(
+        m_filterImagesBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo imágenes y capturas de pantalla"); },
+        true);
+    m_tooltipController->registerWidget(
+        m_filterLinksBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo enlaces web (URLs)"); },
+        true);
+    m_tooltipController->registerWidget(
+        m_filterStarredBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo los elementos fijados con estrella"); },
+        true);
+    auto plainTextTipProvider = []() {
+        return tr("Quita colores, fuentes y estilos HTML al pegar texto (no afecta imágenes ni archivos). Consejo: mantén Shift al pegar para invertirlo puntualmente.");
+    };
+    m_tooltipController->registerWidget(
         m_plainTextSwitch,
         TooltipCategory::PlainTextSwitch,
-        []() {
-            return tr("Quita colores, fuentes y estilos HTML al pegar texto (no afecta imágenes ni archivos). Consejo: mantén Shift al pegar para invertirlo puntualmente.");
-        },
+        plainTextTipProvider,
+        true);
+    m_tooltipController->registerWidget(
+        m_plainTextHintLabel,
+        TooltipCategory::PlainTextSwitch,
+        plainTextTipProvider,
         true);
 
     applyTheme();
@@ -1416,8 +1457,11 @@ void KlipperPopup::syncActionBarTargets()
     const auto *s = MklipperSettings::self();
     const ActionBarMode mode = s->actionBarMode();
     const bool animated = s->actionBarAnimation();
+    if (!ClipboardItemDelegate::usesMenuMode(mode)) {
+        m_pinnedMenuUuid.clear();
+    }
     m_delegate->setActionBarMode(mode);
-    m_delegate->setPinnedMenuUuids(m_pinnedMenuUuids);
+    m_delegate->setPinnedMenuUuid(m_pinnedMenuUuid);
 
     if (mode == ActionBarMode::AlwaysVisible) {
         if (m_actionAnimTimer) {
@@ -1433,7 +1477,9 @@ void KlipperPopup::syncActionBarTargets()
 
     QSet<QString> openTargets;
     if (ClipboardItemDelegate::usesMenuMode(mode)) {
-        openTargets = m_pinnedMenuUuids;
+        if (!m_pinnedMenuUuid.isEmpty()) {
+            openTargets.insert(m_pinnedMenuUuid);
+        }
         if (mode == ActionBarMode::MenuHoverOrClick && !m_hoverMenuUuid.isEmpty()) {
             openTargets.insert(m_hoverMenuUuid);
         }
@@ -1513,7 +1559,9 @@ void KlipperPopup::tickActionBarAnimations()
 
     QSet<QString> openTargets;
     if (ClipboardItemDelegate::usesMenuMode(mode)) {
-        openTargets = m_pinnedMenuUuids;
+        if (!m_pinnedMenuUuid.isEmpty()) {
+            openTargets.insert(m_pinnedMenuUuid);
+        }
         if (mode == ActionBarMode::MenuHoverOrClick && !m_hoverMenuUuid.isEmpty()) {
             openTargets.insert(m_hoverMenuUuid);
         }
@@ -1821,9 +1869,14 @@ bool KlipperPopup::event(QEvent *ev)
         if (m_actionAnimTimer) {
             m_actionAnimTimer->stop();
         }
+        m_pinnedMenuUuid.clear();
         m_hoverMenuUuid.clear();
         m_suppressedHoverMenuUuid.clear();
-        syncActionBarTargets();
+        m_actionBarProgress.clear();
+        if (m_delegate) {
+            m_delegate->setPinnedMenuUuid(QString());
+            m_delegate->setActionBarProgress({});
+        }
         if (!m_highlightStartMs.isEmpty()) {
             m_highlightStartMs.clear();
             if (m_delegate) {
@@ -1953,11 +2006,12 @@ bool KlipperPopup::eventFilter(QObject *watched, QEvent *ev)
                     const QRect menuRect = ClipboardItemDelegate::menuButtonRect(cardRect);
                     const QRect pillRect = m_delegate->expandedPillRect(cardRect, idx).adjusted(0, -2, 0, 2);
                     const bool overMenu = menuRect.contains(pos);
-                    if (!overMenu && m_suppressedHoverMenuUuid == uuid) {
+                    if (!m_suppressedHoverMenuUuid.isEmpty()
+                        && (m_suppressedHoverMenuUuid != uuid || (!overMenu && !pillRect.contains(pos)))) {
                         m_suppressedHoverMenuUuid.clear();
                     }
                     if (!uuid.isEmpty() && m_suppressedHoverMenuUuid != uuid) {
-                        const bool alreadyOpen = (m_hoverMenuUuid == uuid) || (m_delegate->openProgressFor(uuid) > 0.05);
+                        const bool alreadyOpen = (m_hoverMenuUuid == uuid) || (m_pinnedMenuUuid == uuid);
                         if (overMenu || (alreadyOpen && pillRect.contains(pos))) {
                             m_hoverMenuUuid = uuid;
                         } else {
@@ -1980,27 +2034,38 @@ bool KlipperPopup::eventFilter(QObject *watched, QEvent *ev)
                 QRect btnRect;
                 const RowAction act = m_delegate->hitTestButton(cardRect, idx, pos, &tip, &btnRect);
                 if (m_tooltipController) {
-                    const QPoint gPos = me->globalPosition().toPoint();
-                    if (act != RowAction::None && !tip.isEmpty()) {
-                        const QString key = QStringLiteral("row:%1:act:%2").arg(idx.row()).arg(static_cast<int>(act));
-                        m_tooltipController->hoverTarget(key,
-                                                         TooltipCategory::ItemActions,
-                                                         tip,
-                                                         gPos,
-                                                         m_listView->viewport(),
-                                                         btnRect);
+                    if (QApplication::mouseButtons() != Qt::NoButton || QApplication::activePopupWidget() != nullptr) {
+                        m_tooltipController->cancel();
                     } else {
-                        const QString infoTip = ClipboardItemDelegate::sourceTooltipFor(idx);
-                        if (!infoTip.isEmpty()) {
-                            const QString key = QStringLiteral("row:%1:info").arg(idx.row());
+                        const QPoint gPos = me->globalPosition().toPoint();
+                        const bool inActionArea = (act != RowAction::None)
+                            || (ClipboardItemDelegate::usesMenuMode(barMode)
+                                && ClipboardItemDelegate::menuButtonRect(cardRect).contains(pos))
+                            || (m_delegate->openProgressFor(uuid) > 0.05
+                                && m_delegate->expandedPillRect(cardRect, idx).contains(pos));
+                        if (act != RowAction::None && !tip.isEmpty()) {
+                            const QString key = QStringLiteral("row:%1:act:%2").arg(idx.row()).arg(static_cast<int>(act));
                             m_tooltipController->hoverTarget(key,
-                                                             TooltipCategory::ItemInfo,
-                                                             infoTip,
+                                                             TooltipCategory::ItemActions,
+                                                             tip,
                                                              gPos,
                                                              m_listView->viewport(),
-                                                             cardRect);
-                        } else {
+                                                             btnRect);
+                        } else if (inActionArea) {
                             m_tooltipController->cancel();
+                        } else {
+                            const QString infoTip = ClipboardItemDelegate::sourceTooltipFor(idx);
+                            if (!infoTip.isEmpty()) {
+                                const QString key = QStringLiteral("row:%1:info").arg(idx.row());
+                                m_tooltipController->hoverTarget(key,
+                                                                 TooltipCategory::ItemInfo,
+                                                                 infoTip,
+                                                                 gPos,
+                                                                 m_listView->viewport(),
+                                                                 cardRect);
+                            } else {
+                                m_tooltipController->cancel();
+                            }
                         }
                     }
                 }
@@ -2042,20 +2107,20 @@ bool KlipperPopup::eventFilter(QObject *watched, QEvent *ev)
                     switch (act) {
                     case RowAction::ToggleMenu: {
                         if (!uuid.isEmpty()) {
-                            if (m_pinnedMenuUuids.contains(uuid)) {
-                                m_pinnedMenuUuids.remove(uuid);
+                            if (m_pinnedMenuUuid == uuid) {
+                                m_pinnedMenuUuid.clear();
                                 if (m_hoverMenuUuid == uuid) {
                                     m_hoverMenuUuid.clear();
                                 }
                                 m_suppressedHoverMenuUuid = uuid;
                             } else {
-                                m_pinnedMenuUuids.insert(uuid);
+                                m_pinnedMenuUuid = uuid;
                                 if (m_suppressedHoverMenuUuid == uuid) {
                                     m_suppressedHoverMenuUuid.clear();
                                 }
                             }
                             syncActionBarTargets();
-                            m_listView->viewport()->update(m_listView->visualRect(idx));
+                            m_listView->viewport()->update();
                         }
                         return true;
                     }
@@ -2393,7 +2458,9 @@ void KlipperPopup::deleteItem(const QModelIndex &proxyIndex)
         return;
     }
     const QString uuid = src.data(HistoryModel::UuidRole).toString();
-    m_pinnedMenuUuids.remove(uuid);
+    if (m_pinnedMenuUuid == uuid) {
+        m_pinnedMenuUuid.clear();
+    }
     m_actionBarProgress.remove(uuid);
     if (m_hoverMenuUuid == uuid) {
         m_hoverMenuUuid.clear();

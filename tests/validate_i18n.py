@@ -60,6 +60,11 @@ def main() -> int:
             print("  UNUSED:", repr(key))
         errors += len(unused_in_en)
 
+    expected_card_counts = [len(s.get("cards", [])) for s in packs["es.json"].get("manualSections", [])]
+    if not expected_card_counts or any(c <= 0 for c in expected_card_counts):
+        print(f"ERROR: es.json manualSections card counts invalid: {expected_card_counts}")
+        errors += 1
+
     for fname, data in packs.items():
         meta = data.get("_meta", {})
         for field in ("code", "name", "nativeName"):
@@ -69,8 +74,8 @@ def main() -> int:
 
         sections = data.get("manualSections", [])
         card_counts = [len(s.get("cards", [])) for s in sections]
-        if card_counts != [4, 5, 3, 3, 4]:
-            print(f"ERROR: {fname} manualSections card counts={card_counts}, expected [4, 5, 3, 3, 4]")
+        if card_counts != expected_card_counts:
+            print(f"ERROR: {fname} manualSections card counts={card_counts}, expected {expected_card_counts}")
             errors += 1
         for i, sec in enumerate(sections):
             for field in ("icon", "title", "intro"):

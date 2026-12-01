@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(mklipper VERSION 1.8.5 LANGUAGES CXX)
+project(mklipper VERSION 1.9.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -74,6 +74,8 @@ set(MKLIPPER_CORE_SOURCES
     src/configdialog.h
     src/helpdialog.cpp
     src/helpdialog.h
+    src/privacysetupdialog.cpp
+    src/privacysetupdialog.h
     src/updater.cpp
     src/updater.h
     src/updatedialog.cpp

@@ -86,6 +86,8 @@ public:
     void refreshTheme();
     void highlightNewItems(const QSet<QString> &uuids);
     qreal highlightIntensityFor(const QString &uuid) const;
+    QString pinnedMenuUuid() const { return m_pinnedMenuUuid; }
+    qreal actionBarOpenProgress(const QString &uuid) const { return m_actionBarProgress.value(uuid, 0.0); }
 
 Q_SIGNALS:
     void popupShown();
@@ -191,7 +193,7 @@ private:
     QTimer *m_actionAnimTimer = nullptr;
     qint64 m_lastActionAnimMs = 0;
     QHash<QString, qreal> m_actionBarProgress;
-    QSet<QString> m_pinnedMenuUuids;
+    QString m_pinnedMenuUuid;
     QString m_hoverMenuUuid;
     QString m_suppressedHoverMenuUuid;
     HoverTooltipController *m_tooltipController = nullptr;

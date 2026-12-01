@@ -15,6 +15,7 @@ class QLineEdit;
 class QListWidget;
 class QSlider;
 class QSpinBox;
+class HoverTooltipController;
 class ShortcutRecorder;
 class TooltipPreviewWidget;
 
@@ -29,6 +30,7 @@ public:
 Q_SIGNALS:
     void checkForUpdatesRequested();
     void showManualRequested();
+    void showPrivacyPolicyRequested();
 
 private Q_SLOTS:
     void saveAndAccept();
@@ -54,6 +56,7 @@ private:
     QCheckBox *m_syncClipboards = nullptr;
     QCheckBox *m_autostart = nullptr;
     QCheckBox *m_autoCheckUpdates = nullptr;
+    QCheckBox *m_allowInAppInstall = nullptr;
     QComboBox *m_languageCombo = nullptr;
     QCheckBox *m_confirmClear = nullptr;
     QCheckBox *m_autoPaste = nullptr;
@@ -94,8 +97,12 @@ private:
     QCheckBox *m_tipItemInfo = nullptr;
     QCheckBox *m_tipItemActions = nullptr;
     QCheckBox *m_tipHeaderButtons = nullptr;
+    QCheckBox *m_tipFilterChips = nullptr;
     QCheckBox *m_tipPlainTextSwitch = nullptr;
+    QCheckBox *m_tipConfigHelp = nullptr;
+    QCheckBox *m_tipTrayIcon = nullptr;
     QSlider *m_tipDelaySlider = nullptr;
     QSpinBox *m_tipDelaySpin = nullptr;
     TooltipPreviewWidget *m_tooltipPreview = nullptr;
+    HoverTooltipController *m_dialogTooltips = nullptr;
 };

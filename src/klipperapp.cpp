@@ -14,6 +14,7 @@
 #include "historymodel.h"
 #include "klipperpopup.h"
 #include "notifications.h"
+#include "privacysetupdialog.h"
 #include "settings.h"
 #include "systemclipboard.h"
 #include "themestyle.h"
@@ -115,12 +116,12 @@ KlipperApp::KlipperApp(QObject *parent)
                 this,
                 SLOT(onDconfNotify(QString,QStringList,QString)));
 
-    if (MklipperSettings::self()->autoCheckUpdates()) {
-        QTimer::singleShot(8000, this, [this]() {
-            if (MklipperSettings::self()->autoCheckUpdates() && !m_updater->isBusy()) {
-                m_updater->checkForUpdates(false);
-            }
-        });
+    if (!MklipperSettings::self()->privacyPromptCompleted()) {
+        if (QGuiApplication::platformName() != u"offscreen"_s) {
+            QTimer::singleShot(450, this, &KlipperApp::showPrivacySetupIfNeeded);
+        }
+    } else if (MklipperSettings::self()->autoCheckUpdates()) {
+        scheduleAutoUpdateCheck();
     }
 }
 
@@ -213,6 +214,9 @@ void KlipperApp::syncThemeLive()
     }
     if (m_helpDialog) {
         m_helpDialog->refreshTheme();
+    }
+    if (m_privacySetupDialog) {
+        m_privacySetupDialog->refreshTheme();
     }
     if (m_updateDialog) {
         m_updateDialog->setPalette(appPal);
@@ -609,6 +613,10 @@ void KlipperApp::updateTrayTooltip()
     if (!m_trayIcon) {
         return;
     }
+    if (!MklipperSettings::self()->tooltipTrayIcon()) {
+        m_trayIcon->setToolTip(QString());
+        return;
+    }
     if (m_historyModel->isCapturePaused()) {
         m_trayIcon->setToolTip(tr("Mklipper — Captura en pausa (modo incógnito)"));
         return;
@@ -754,6 +762,7 @@ void KlipperApp::configure()
     m_configDialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_configDialog, &ConfigDialog::checkForUpdatesRequested, this, &KlipperApp::checkForUpdates);
     connect(m_configDialog, &ConfigDialog::showManualRequested, this, &KlipperApp::showManual);
+    connect(m_configDialog, &ConfigDialog::showPrivacyPolicyRequested, this, &KlipperApp::showPrivacyPolicy);
     m_configDialog->show();
 }
 
@@ -767,6 +776,48 @@ void KlipperApp::showManual()
     m_helpDialog = new HelpDialog();
     m_helpDialog->setAttribute(Qt::WA_DeleteOnClose);
     m_helpDialog->show();
+}
+
+void KlipperApp::showPrivacyPolicy()
+{
+    showManual();
+    if (m_helpDialog) {
+        m_helpDialog->openPrivacySection();
+        m_helpDialog->raise();
+        m_helpDialog->activateWindow();
+    }
+}
+
+void KlipperApp::showPrivacySetupIfNeeded()
+{
+    if (MklipperSettings::self()->privacyPromptCompleted()) {
+        return;
+    }
+    if (m_privacySetupDialog) {
+        m_privacySetupDialog->raise();
+        m_privacySetupDialog->activateWindow();
+        return;
+    }
+    m_privacySetupDialog = new PrivacySetupDialog();
+    m_privacySetupDialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_privacySetupDialog, &PrivacySetupDialog::showPrivacyPolicyRequested, this, &KlipperApp::showPrivacyPolicy);
+    connect(m_privacySetupDialog, &QDialog::finished, this, [this]() {
+        if (MklipperSettings::self()->autoCheckUpdates()) {
+            scheduleAutoUpdateCheck();
+        }
+    });
+    m_privacySetupDialog->show();
+    m_privacySetupDialog->raise();
+    m_privacySetupDialog->activateWindow();
+}
+
+void KlipperApp::scheduleAutoUpdateCheck()
+{
+    QTimer::singleShot(8000, this, [this]() {
+        if (MklipperSettings::self()->autoCheckUpdates() && !m_updater->isBusy()) {
+            m_updater->checkForUpdates(false);
+        }
+    });
 }
 
 UpdateDialog *KlipperApp::ensureUpdateDialog()

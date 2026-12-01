@@ -59,7 +59,8 @@ Priority: optional
 Architecture: ${PKG_ARCH}
 Maintainer: Ivan Castellano <castellano.ivan.93@gmail.com>
 Installed-Size: ${INSTALLED_SIZE}
-Depends: libqt6core6t64 (>= 6.4), libqt6gui6t64 (>= 6.4), libqt6widgets6t64 (>= 6.4), libqt6dbus6t64 (>= 6.4), libqt6network6t64 (>= 6.4), libqt6sql6t64 (>= 6.4), libqt6sql6-sqlite (>= 6.4), libqt6svg6 (>= 6.4), qt6-gtk-platformtheme (>= 6.4), libqrencode4, libx11-6, libxtst6, pkexec
+Depends: libqt6core6t64 (>= 6.4), libqt6gui6t64 (>= 6.4), libqt6widgets6t64 (>= 6.4), libqt6dbus6t64 (>= 6.4), libqt6network6t64 (>= 6.4), libqt6sql6t64 (>= 6.4), libqt6sql6-sqlite (>= 6.4), libqt6svg6 (>= 6.4), qt6-gtk-platformtheme (>= 6.4), libqrencode4, libx11-6, libxtst6
+Recommends: pkexec
 Description: Native KDE Klipper clipboard manager port for Linux Mint
  Mklipper is a clean, lightweight, native Qt 6 port of KDE Plasma's Klipper
  clipboard manager designed for Linux Mint (Cinnamon / X11) without KDE or

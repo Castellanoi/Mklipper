@@ -217,7 +217,7 @@ public:
             m_hoverMenuSrcIdx = -1;
             m_suppressedHoverSrcIdx = -1;
             if (!previewUsesMenuMode(mode)) {
-                m_pinnedSrcIndices.clear();
+                m_pinnedSrcIdx = -1;
             }
         }
         syncAnimationTargets();
@@ -233,6 +233,22 @@ public:
         syncAnimationTargets();
         update();
     }
+
+    void resetAllMenus()
+    {
+        m_hoveredRow = -1;
+        m_hoverPos = QPoint(-1, -1);
+        m_pinnedSrcIdx = -1;
+        m_hoverMenuSrcIdx = -1;
+        m_suppressedHoverSrcIdx = -1;
+        if (m_animTimer) {
+            m_animTimer->stop();
+        }
+        m_openProgress.clear();
+        update();
+    }
+
+    int pinnedSrcIndex() const { return m_pinnedSrcIdx; }
 
     void refreshTheme(const ThemeTokens &tokens)
     {
@@ -513,7 +529,12 @@ protected:
                 QPainterPath pillPath;
                 pillPath.addRoundedRect(QRectF(animPillRect).adjusted(0.5, 0.5, -0.5, -0.5), 7.0, 7.0);
                 painter.fillPath(pillPath, pillBg);
-                painter.strokePath(pillPath, QPen(t.borderSubtle, 1.0));
+                QColor pillBorder = t.borderSubtle;
+                if (hasMenu && m_pinnedSrcIdx == srcIdx) {
+                    pillBorder = t.accent;
+                    pillBorder.setAlpha(t.isDark ? 105 : 85);
+                }
+                painter.strokePath(pillPath, QPen(pillBorder, 1.0));
 
                 const int clipRight = hasMenu ? menuRect.left() : (animPillRect.right() + 1);
                 if (clipRight > animPillRect.left()) {
@@ -560,7 +581,7 @@ protected:
 
             // Vertical 3-dot trigger button anchored on the right edge
             if (hasMenu) {
-                const bool pinned = m_pinnedSrcIndices.contains(srcIdx);
+                const bool pinned = (m_pinnedSrcIdx == srcIdx);
                 const bool menuHover = isHovered && menuRect.contains(m_hoverPos);
                 if (pinned || menuHover) {
                     QPainterPath mp;
@@ -596,11 +617,12 @@ protected:
             if (m_actionBarMode == ActionBarMode::MenuHoverOrClick) {
                 const QRect pillRect = expandedPillRect(cardRect, item).adjusted(0, -2, 0, 2);
                 const bool overMenu = menuRect.contains(pos);
-                if (!overMenu && m_suppressedHoverSrcIdx == srcIdx) {
+                if (m_suppressedHoverSrcIdx >= 0
+                    && (m_suppressedHoverSrcIdx != srcIdx || (!overMenu && !pillRect.contains(pos)))) {
                     m_suppressedHoverSrcIdx = -1;
                 }
                 if (m_suppressedHoverSrcIdx != srcIdx) {
-                    const bool alreadyOpen = (m_hoverMenuSrcIdx == srcIdx) || (openProgressFor(srcIdx) > 0.05);
+                    const bool alreadyOpen = (m_hoverMenuSrcIdx == srcIdx) || (m_pinnedSrcIdx == srcIdx);
                     if (overMenu || (alreadyOpen && pillRect.contains(pos))) {
                         m_hoverMenuSrcIdx = srcIdx;
                     } else {
@@ -620,9 +642,16 @@ protected:
 
             update();
 
+            if (QApplication::mouseButtons() != Qt::NoButton || QApplication::activePopupWidget() != nullptr) {
+                if (m_tooltipController) {
+                    m_tooltipController->cancel();
+                }
+                return;
+            }
+
             if (previewUsesMenuMode(m_actionBarMode) && menuRect.contains(pos)) {
                 if (m_tooltipController) {
-                    const QString tip = m_pinnedSrcIndices.contains(srcIdx)
+                    const QString tip = (m_pinnedSrcIdx == srcIdx)
                         ? tr("Ocultar acciones")
                         : tr("Acciones del elemento");
                     const QString key = QStringLiteral("prev:%1:menu").arg(srcIdx);
@@ -652,6 +681,13 @@ protected:
                         return;
                     }
                 }
+            }
+
+            if (openProgressFor(srcIdx) > 0.05 && expandedPillRect(cardRect, item).contains(pos)) {
+                if (m_tooltipController) {
+                    m_tooltipController->cancel();
+                }
+                return;
             }
 
             if (m_tooltipController) {
@@ -709,14 +745,14 @@ protected:
                 const QRect cardRect = rowRects().at(row).adjusted(2, 2, -2, -3);
 
                 if (previewUsesMenuMode(m_actionBarMode) && menuButtonRect(cardRect).contains(pos)) {
-                    if (m_pinnedSrcIndices.contains(srcIdx)) {
-                        m_pinnedSrcIndices.remove(srcIdx);
+                    if (m_pinnedSrcIdx == srcIdx) {
+                        m_pinnedSrcIdx = -1;
                         if (m_hoverMenuSrcIdx == srcIdx) {
                             m_hoverMenuSrcIdx = -1;
                         }
                         m_suppressedHoverSrcIdx = srcIdx;
                     } else {
-                        m_pinnedSrcIndices.insert(srcIdx);
+                        m_pinnedSrcIdx = srcIdx;
                         if (m_suppressedHoverSrcIdx == srcIdx) {
                             m_suppressedHoverSrcIdx = -1;
                         }
@@ -846,7 +882,9 @@ private:
     {
         QSet<int> targets;
         if (previewUsesMenuMode(m_actionBarMode)) {
-            targets = m_pinnedSrcIndices;
+            if (m_pinnedSrcIdx >= 0) {
+                targets.insert(m_pinnedSrcIdx);
+            }
             if (m_actionBarMode == ActionBarMode::MenuHoverOrClick && m_hoverMenuSrcIdx >= 0) {
                 targets.insert(m_hoverMenuSrcIdx);
             }
@@ -1064,7 +1102,7 @@ private:
     QPoint m_hoverPos{-1, -1};
     ActionBarMode m_actionBarMode = ActionBarMode::MenuHoverOrClick;
     bool m_actionBarAnimated = true;
-    QSet<int> m_pinnedSrcIndices;
+    int m_pinnedSrcIdx = -1;
     int m_hoverMenuSrcIdx = -1;
     int m_suppressedHoverSrcIdx = -1;
     QHash<int, qreal> m_openProgress;
@@ -1157,10 +1195,10 @@ TooltipPreviewWidget::TooltipPreviewWidget(QWidget *parent)
     };
 
     auto *allBtn = makeChip(tr("Todos"), PreviewCategory::All);
-    makeChip(tr("Texto"), PreviewCategory::Text);
-    makeChip(tr("Imágenes"), PreviewCategory::Images);
-    makeChip(tr("Enlaces"), PreviewCategory::Links);
-    makeChip(tr("Fijados"), PreviewCategory::Starred);
+    auto *textBtn = makeChip(tr("Texto"), PreviewCategory::Text);
+    auto *imagesBtn = makeChip(tr("Imágenes"), PreviewCategory::Images);
+    auto *linksBtn = makeChip(tr("Enlaces"), PreviewCategory::Links);
+    auto *starredBtn = makeChip(tr("Fijados"), PreviewCategory::Starred);
     allBtn->setChecked(true);
     filterBar->addStretch();
     layout->addLayout(filterBar);
@@ -1241,6 +1279,11 @@ TooltipPreviewWidget::TooltipPreviewWidget(QWidget *parent)
 
     // Register interactive tooltip widgets with the preview controller
     m_tooltipController->registerWidget(
+        m_searchEdit,
+        TooltipCategory::HeaderButtons,
+        []() { return tr("Busca por texto, aplicación de origen o enlace (sin distinguir acentos)"); },
+        true);
+    m_tooltipController->registerWidget(
         m_pauseBtn,
         TooltipCategory::HeaderButtons,
         [this]() {
@@ -1261,11 +1304,42 @@ TooltipPreviewWidget::TooltipPreviewWidget(QWidget *parent)
         TooltipCategory::HeaderButtons,
         []() { return tr("Cerrar ventana"); });
     m_tooltipController->registerWidget(
+        allBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra todos los elementos del historial (Tab para cambiar filtro)"); },
+        true);
+    m_tooltipController->registerWidget(
+        textBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo fragmentos de texto y enlaces"); },
+        true);
+    m_tooltipController->registerWidget(
+        imagesBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo imágenes y capturas de pantalla"); },
+        true);
+    m_tooltipController->registerWidget(
+        linksBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo enlaces web (URLs)"); },
+        true);
+    m_tooltipController->registerWidget(
+        starredBtn,
+        TooltipCategory::FilterChips,
+        []() { return tr("Muestra solo los elementos fijados con estrella"); },
+        true);
+    auto plainTextTipProvider = []() {
+        return tr("Quita colores, fuentes y estilos HTML al pegar texto (no afecta imágenes ni archivos). Consejo: mantén Shift al pegar para invertirlo puntualmente.");
+    };
+    m_tooltipController->registerWidget(
         m_plainTextSwitch,
         TooltipCategory::PlainTextSwitch,
-        []() {
-            return tr("Quita colores, fuentes y estilos HTML al pegar texto (no afecta imágenes ni archivos). Consejo: mantén Shift al pegar para invertirlo puntualmente.");
-        },
+        plainTextTipProvider,
+        true);
+    m_tooltipController->registerWidget(
+        m_plainTextHintLabel,
+        TooltipCategory::PlainTextSwitch,
+        plainTextTipProvider,
         true);
 
     connect(m_pauseBtn, &QToolButton::toggled, this, [this](bool checked) {
@@ -1301,6 +1375,11 @@ TooltipConfig TooltipPreviewWidget::tooltipConfig() const
     return m_tooltipController ? m_tooltipController->config() : TooltipConfig{};
 }
 
+int TooltipPreviewWidget::pinnedMenuIndex() const
+{
+    return m_sampleList ? m_sampleList->pinnedSrcIndex() : -1;
+}
+
 void TooltipPreviewWidget::refreshTheme()
 {
     applyTheme();
@@ -1308,7 +1387,14 @@ void TooltipPreviewWidget::refreshTheme()
 
 bool TooltipPreviewWidget::event(QEvent *ev)
 {
-    if (ev->type() == QEvent::Hide || ev->type() == QEvent::WindowDeactivate) {
+    if (ev->type() == QEvent::Hide) {
+        if (m_tooltipController) {
+            m_tooltipController->cancel();
+        }
+        if (m_sampleList) {
+            m_sampleList->resetAllMenus();
+        }
+    } else if (ev->type() == QEvent::WindowDeactivate) {
         if (m_tooltipController) {
             m_tooltipController->cancel();
         }

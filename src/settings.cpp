@@ -120,7 +120,9 @@ void MklipperSettings::load()
     m_settings.endGroup();
 
     m_settings.beginGroup(QStringLiteral("Updates"));
-    m_autoCheckUpdates = m_settings.value(QStringLiteral("AutoCheck"), true).toBool();
+    m_autoCheckUpdates = m_settings.value(QStringLiteral("AutoCheck"), false).toBool();
+    m_allowInAppUpdateInstall = m_settings.value(QStringLiteral("AllowInAppInstall"), false).toBool();
+    m_privacyPromptCompleted = m_settings.value(QStringLiteral("PrivacyPromptCompleted"), false).toBool();
     m_skippedUpdateVersion = m_settings.value(QStringLiteral("SkippedVersion"), QString()).toString();
     m_settings.endGroup();
 
@@ -128,7 +130,10 @@ void MklipperSettings::load()
     m_tooltipItemInfo = m_settings.value(QStringLiteral("ShowItemInfo"), true).toBool();
     m_tooltipItemActions = m_settings.value(QStringLiteral("ShowItemActions"), true).toBool();
     m_tooltipHeaderButtons = m_settings.value(QStringLiteral("ShowHeaderButtons"), true).toBool();
+    m_tooltipFilterChips = m_settings.value(QStringLiteral("ShowFilterChips"), true).toBool();
     m_tooltipPlainTextSwitch = m_settings.value(QStringLiteral("ShowPlainTextSwitch"), true).toBool();
+    m_tooltipConfigHelp = m_settings.value(QStringLiteral("ShowConfigHelp"), true).toBool();
+    m_tooltipTrayIcon = m_settings.value(QStringLiteral("ShowTrayIcon"), true).toBool();
     m_tooltipDelayMs = qBound(0, m_settings.value(QStringLiteral("DelayMs"), 500).toInt(), 3000);
     m_actionBarMode = actionBarModeFromString(
         m_settings.value(QStringLiteral("ActionBarMode"), QStringLiteral("menu_hover_click")).toString());
@@ -183,6 +188,8 @@ void MklipperSettings::save()
 
     m_settings.beginGroup(QStringLiteral("Updates"));
     m_settings.setValue(QStringLiteral("AutoCheck"), m_autoCheckUpdates);
+    m_settings.setValue(QStringLiteral("AllowInAppInstall"), m_allowInAppUpdateInstall);
+    m_settings.setValue(QStringLiteral("PrivacyPromptCompleted"), m_privacyPromptCompleted);
     m_settings.setValue(QStringLiteral("SkippedVersion"), m_skippedUpdateVersion);
     m_settings.endGroup();
 
@@ -190,7 +197,10 @@ void MklipperSettings::save()
     m_settings.setValue(QStringLiteral("ShowItemInfo"), m_tooltipItemInfo);
     m_settings.setValue(QStringLiteral("ShowItemActions"), m_tooltipItemActions);
     m_settings.setValue(QStringLiteral("ShowHeaderButtons"), m_tooltipHeaderButtons);
+    m_settings.setValue(QStringLiteral("ShowFilterChips"), m_tooltipFilterChips);
     m_settings.setValue(QStringLiteral("ShowPlainTextSwitch"), m_tooltipPlainTextSwitch);
+    m_settings.setValue(QStringLiteral("ShowConfigHelp"), m_tooltipConfigHelp);
+    m_settings.setValue(QStringLiteral("ShowTrayIcon"), m_tooltipTrayIcon);
     m_settings.setValue(QStringLiteral("DelayMs"), m_tooltipDelayMs);
     m_settings.setValue(QStringLiteral("ActionBarMode"), actionBarModeToString(m_actionBarMode));
     m_settings.setValue(QStringLiteral("ActionBarAnimation"), m_actionBarAnimation);

@@ -131,6 +131,12 @@
       "intro": "Tus datos permanecen bajo tu control, sin telemetría, integrados con Linux Mint y sin dejar residuos en disco.",
       "cards": [
         {
+          "icon": "lock",
+          "title": "Política de privacidad y permisos del sistema",
+          "body": "<b>100 % local y sin telemetría:</b> Mklipper nunca envía datos del portapapeles ni estadísticas fuera de tu equipo y corre siempre con los permisos de tu usuario normal.",
+          "details": "<b>Almacenamiento local privado:</b> todo el historial y las preferencias se guardan únicamente en <code>~/.local/share/mklipper/</code> y <code>~/.config/mklipper/mklipper.ini</code> con permisos exclusivos del propietario (<code>0700</code> / <code>0600</code>).<br><b>Permisos del escritorio (X11):</b> accede al servidor gráfico solo para leer/escribir el portapapeles, consultar el nombre del proceso de la ventana activa (<code>/proc/&lt;pid&gt;/comm</code>) a fin de mostrar el origen y filtrar gestores de contraseñas o bloqueos de pantalla, registrar atajos globales y simular el pegado (<code>XTest</code>).<br><b>Red y privilegios opcionales:</b> tanto la comprobación automática de actualizaciones por HTTPS en GitHub (solo lectura, con verificación SHA-256) como la instalación integrada mediante <code>pkexec</code> vienen desactivadas por defecto y se eligen expresamente al iniciar o en <i>Configuración → General</i>. El paquete declara <code>pkexec</code> solo como recomendación opcional (<code>Recommends</code>), nunca corre como <code>root</code> y puedes recibir actualizaciones únicamente desde el Gestor de actualizaciones de Linux Mint (APT)."
+        },
+        {
           "icon": "pause",
           "title": "Modo pausa (incógnito)",
           "body": "Suspende temporalmente el registro del portapapeles desde el botón de <b>pausa</b> en la ventana, el menú de la bandeja o un atajo global.",

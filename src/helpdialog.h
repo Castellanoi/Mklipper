@@ -10,6 +10,7 @@
 #include "flaticons.h"
 
 class ExpandableManualCard;
+class HoverTooltipController;
 class QLabel;
 class QTabWidget;
 
@@ -21,6 +22,7 @@ public:
     explicit HelpDialog(QWidget *parent = nullptr);
 
     void refreshTheme();
+    void openPrivacySection();
 
 private:
     struct TabIconBinding {
@@ -36,4 +38,7 @@ private:
     QList<QLabel *> m_mutedLabels;
     QList<ExpandableManualCard *> m_cards;
     QList<TabIconBinding> m_tabIcons;
+    int m_privacyTabIndex = -1;
+    ExpandableManualCard *m_privacyPolicyCard = nullptr;
+    HoverTooltipController *m_tooltipController = nullptr;
 };
